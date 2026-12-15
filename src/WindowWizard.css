@@ -1,39 +1,86 @@
-/* @since 0.88.452 */
+/* Templates window (template wizard), built on the kit tokens of overlay.css */
 
-/* Template Wizard template list */
+/* Storage health word */
+#bm-window-wizard .bm-health {
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+#bm-window-wizard .bm-health-good {
+  color: var(--bm-cobalt);
+}
+
+#bm-window-wizard .bm-health-poor {
+  background-color: var(--bm-label);
+  color: var(--bm-ink);
+}
+
+#bm-window-wizard .bm-health-bad {
+  background-color: #fdecea;
+  color: var(--bm-danger);
+}
+
+/* Storage actions */
+#bm-window-wizard .bm-wizard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Template list */
 #bm-wizard-tlist {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  align-items: flex-start;
+  align-items: stretch;
+  gap: 8px;
 }
 
-/* Wizard template card */
+/* Template card */
 #bm-wizard-tlist > .bm-container {
-  width: 100%;
   justify-content: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 8px;
   background-color: var(--bm-board);
   border: 2px solid var(--bm-ink);
   border-radius: 4px;
-  padding: 8px;
   transition: background-color 0.15s ease;
 }
 
-/* Wizard template card on hover/focus */
 #bm-wizard-tlist > .bm-container:hover,
 #bm-wizard-tlist > .bm-container:focus-within {
   background-color: var(--bm-board-sunk);
 }
 
-/* Wizard template card image container */
+/* Template picture (placeholder icon until thumbnails exist) */
 #bm-wizard-tlist .bm-wizard-template-container-image {
-  height: 100%;
-  font-size: xxx-large;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background-color: var(--bm-board-sunk);
+  border: 2px solid var(--bm-ink);
+  border-radius: 4px;
 }
 
-/* Wizard template card text container */
+#bm-wizard-tlist .bm-wizard-template-container-image svg {
+  width: 24px;
+  height: 24px;
+}
+
+#bm-wizard-tlist small {
+  color: var(--bm-muted);
+}
+
+/* Template card text */
 #bm-wizard-tlist .bm-wizard-template-container-flavor {
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
+  color: var(--bm-muted);
+}
+
+#bm-wizard-tlist .bm-wizard-template-container-flavor h3 {
+  color: var(--bm-ink);
 }

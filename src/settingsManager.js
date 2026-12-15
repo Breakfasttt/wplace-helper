@@ -1,6 +1,5 @@
 import ApiManager from "./apiManager";
 import { consoleCSS, consoleDebug, consoleError, consoleInfo, consoleWarn, encodedToNumber, numberToEncoded, numberUnsignedTo32BitBooleanArray, set32BitPosition, sleep } from "./utils";
-import WindowFilter from "./WindowFilter";
 import WindowSettings from "./WindowSettings";
 
 /** Documentation for `windowState` encoding.
@@ -212,8 +211,8 @@ export default class SettingsManager extends WindowSettings {
    */
   buildHighlight() {
 
-    const highlightPresetOff = '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0ZM0,1H3M0,2H3M1,0V3M2,0V3" fill="#fff"/><path d="M1,1H2V2H1Z" fill="#2f4f4f"/></svg>';
-    const highlightPresetCross = '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M1,0H2V1H3V2H2V3H1V2H0V1H1Z" fill="#2f4f4f"/></svg>';
+    const highlightPresetOff = '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0ZM0,1H3M0,2H3M1,0V3M2,0V3" fill="#fff"/><path d="M1,1H2V2H1Z" fill="#16130f"/></svg>';
+    const highlightPresetCross = '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M1,0H2V1H3V2H2V3H1V2H0V1H1Z" fill="#16130f"/></svg>';
     
     // Obtains user settings for highlight from storage, or the default array if nothing was found
     const storedHighlight = this.userSettings?.highlight ?? [[2, 0, 0], [2, -1, 0], [2, 1, 0], [2, 0, -1], [2, 0, 1]];
@@ -243,11 +242,11 @@ export default class SettingsManager extends WindowSettings {
           .buildElement()
           .addDiv({'class': 'bm-highlight-preset-container'})
             .addSpan({'textContent': 'X rouge'}).buildElement()
-            .addButton({'innerHTML': '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M0,0H1V1H0ZM2,0H3V1H2ZM0,2H1V3H0ZM2,2H3V3H2Z" fill="brown"/><path d="M1,1H2V2H1Z" fill="#2f4f4f"/></svg>', 'aria-label': 'Forme : croix X rouge'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('X')}).buildElement()
+            .addButton({'innerHTML': '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M0,0H1V1H0ZM2,0H3V1H2ZM0,2H1V3H0ZM2,2H3V3H2Z" fill="#b42318"/><path d="M1,1H2V2H1Z" fill="#16130f"/></svg>', 'aria-label': 'Forme : croix X rouge'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('X')}).buildElement()
           .buildElement()
           .addDiv({'class': 'bm-highlight-preset-container'})
             .addSpan({'textContent': 'Plein'}).buildElement()
-            .addButton({'innerHTML': highlightPresetOff.replace('#fff', '#2f4f4f'), 'aria-label': 'Forme : pixel plein'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('Full')}).buildElement()
+            .addButton({'innerHTML': highlightPresetOff.replace('#fff', '#16130f'), 'aria-label': 'Forme : pixel plein'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('Full')}).buildElement()
           .buildElement()
         .buildElement()
         .addP({'id': 'bm-highlight-grid-label', 'textContent': 'Forme personnalisée :', 'style': 'font-weight: 700;'}).buildElement()

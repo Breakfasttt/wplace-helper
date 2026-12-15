@@ -652,3 +652,38 @@ export const colorpalette = [
   { "id": 62, "premium": true,  "name": "Stone",            "rgb": [148, 140, 107] },
   { "id": 63, "premium": true,  "name": "Light Stone",      "rgb": [205, 197, 158] }
 ];
+
+/** French names of the wplace palette colors (and Calquyt's own "Erased" and "Other"), by English name.
+ * @since 0.97.4
+ */
+const colorNamesFrench = {
+  'Other': 'Autre', 'Erased': 'À effacer', 'Transparent': 'Transparent',
+  'Black': 'Noir', 'Dark Gray': 'Gris foncé', 'Gray': 'Gris', 'Medium Gray': 'Gris moyen', 'Light Gray': 'Gris clair', 'White': 'Blanc',
+  'Deep Red': 'Rouge sombre', 'Dark Red': 'Rouge foncé', 'Red': 'Rouge', 'Light Red': 'Rouge clair',
+  'Dark Orange': 'Orange foncé', 'Orange': 'Orange', 'Gold': 'Or', 'Yellow': 'Jaune', 'Light Yellow': 'Jaune clair',
+  'Dark Goldenrod': 'Ocre foncé', 'Goldenrod': 'Ocre', 'Light Goldenrod': 'Ocre clair',
+  'Dark Olive': 'Olive foncé', 'Olive': 'Olive', 'Light Olive': 'Olive clair',
+  'Dark Green': 'Vert foncé', 'Green': 'Vert', 'Light Green': 'Vert clair',
+  'Dark Teal': 'Sarcelle foncé', 'Teal': 'Sarcelle', 'Light Teal': 'Sarcelle clair',
+  'Dark Cyan': 'Cyan foncé', 'Cyan': 'Cyan', 'Light Cyan': 'Cyan clair',
+  'Dark Blue': 'Bleu foncé', 'Blue': 'Bleu', 'Light Blue': 'Bleu clair',
+  'Dark Indigo': 'Indigo foncé', 'Indigo': 'Indigo', 'Light Indigo': 'Indigo clair',
+  'Dark Slate Blue': 'Bleu ardoise foncé', 'Slate Blue': 'Bleu ardoise', 'Light Slate Blue': 'Bleu ardoise clair',
+  'Dark Purple': 'Violet foncé', 'Purple': 'Violet', 'Light Purple': 'Violet clair',
+  'Dark Pink': 'Rose foncé', 'Pink': 'Rose', 'Light Pink': 'Rose clair',
+  'Dark Peach': 'Pêche foncé', 'Peach': 'Pêche', 'Light Peach': 'Pêche clair',
+  'Dark Brown': 'Brun foncé', 'Brown': 'Brun', 'Light Brown': 'Brun clair',
+  'Dark Tan': 'Fauve foncé', 'Tan': 'Fauve', 'Light Tan': 'Fauve clair',
+  'Dark Beige': 'Beige foncé', 'Beige': 'Beige', 'Light Beige': 'Beige clair',
+  'Dark Stone': 'Pierre foncé', 'Stone': 'Pierre', 'Light Stone': 'Pierre clair',
+  'Dark Slate': 'Ardoise foncé', 'Slate': 'Ardoise', 'Light Slate': 'Ardoise clair',
+};
+
+/** French name of a palette color.
+ * @param {string} name - The English palette name
+ * @returns {string} The French name, or the English one if unknown
+ * @since 0.97.4
+ */
+export function frenchColorName(name) {
+  return colorNamesFrench[name] ?? name;
+}

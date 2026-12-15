@@ -123,10 +123,18 @@
   pointer-events: auto;
 }
 
-/* The element right after the fold button takes the free room (title, or the minimized h1) */
+/* The element right after the fold button takes the free room: window name, then any live figure */
 .bm-dragbar > div {
+  display: flex;
   flex: 1;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
+}
+
+/* Groups of band buttons keep their own width */
+.bm-dragbar > div.bm-flex-center {
+  flex: none;
 }
 
 /* Window name in the band */
@@ -265,6 +273,35 @@
 
 .bm-window button.bm-button-primary:hover {
   background-color: var(--bm-label-deep);
+}
+
+/* Transparent buttons (an icon over a color swatch): no box, the swatch shows through */
+.bm-window button.bm-button-trans {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.bm-window button.bm-button-trans.bm-button-hover-white:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.bm-window button.bm-button-trans.bm-button-hover-black:hover {
+  background-color: rgba(22, 19, 15, 0.12);
+}
+
+/* Groups of options */
+.bm-window fieldset {
+  margin: 8px 0;
+  padding: 8px 12px 10px;
+  border: 2px dashed var(--bm-line);
+  border-radius: 4px;
+}
+
+.bm-window legend {
+  padding: 0 4px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 /* Icon buttons */
@@ -453,13 +490,56 @@
 }
 
 .bm-pot {
+  min-width: 0;
+}
+
+/* The whole pot is the color's show/hide switch */
+.bm-window button.bm-pot-toggle {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 0;
-  font-size: 13px;
+  width: 100%;
+  min-height: 0;
+  padding: 0 0 2px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  font-weight: 400;
   line-height: 1.25;
   text-align: center;
+}
+
+.bm-window button.bm-pot-toggle:hover {
+  background-color: var(--bm-board-sunk);
+}
+
+/* Hidden on the calque: the paint fades and an eye-off sits in the jar */
+.bm-pot-hidden .bm-pot-paint {
+  opacity: 0.25;
+}
+
+.bm-pot-hidden-mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bm-ink);
+}
+
+.bm-pot-hidden-mark svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bm-pot-hidden .bm-pot-left {
+  font-style: italic;
+}
+
+/* Shown only while some colors are hidden */
+.bm-window button.bm-pots-show-all {
+  width: 100%;
+  margin-top: 8px;
 }
 
 /* The jar, with its lid */
@@ -805,15 +885,20 @@ input[type="file"] {
   color: var(--bm-ink);
 }
 
-/* Rare actions, pinned at the foot of the main window while its content scrolls */
+/* The main window content: the footer gives the bottom padding */
+.bm-window-content:has(> .bm-kit-footer) {
+  padding-bottom: 0;
+}
+
+/* Rare actions, pinned at the foot of the main window while its content scrolls (it carries the bottom padding) */
 .bm-kit-footer {
   position: sticky;
-  bottom: -12px;
+  bottom: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  margin: 12px -12px -12px;
+  margin: 12px -12px 0;
   padding: 10px 12px 12px;
   background-color: var(--bm-board);
   border-top: 2px solid var(--bm-line);

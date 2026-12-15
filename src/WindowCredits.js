@@ -103,8 +103,9 @@ export default class WindowCredits extends Overlay {
           button.ontouchend = () => {button.click()}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
         .addDiv(undefined, (instance, div) => {
+          instance.addSpan({'class': 'bm-dragbar-text', 'textContent': 'Crédits'}).buildElement(); // Window name, always in the band
           if (!wStartsExp) { // If we start collapsed, add the dragbar header
-            instance.addHeader(1, {'textContent': 'Crédits'}).buildElement();
+            instance.addHeader(1, {'class': 'bm-screenreader', 'textContent': 'Crédits'}).buildElement();
           }
         }).buildElement() // Contains the minimized h1 element
         .addButton({'class': 'bm-button-circle', 'innerHTML': icons.close, 'aria-label': 'Fermer la fenêtre Crédits'}, (instance, button) => {
@@ -114,9 +115,8 @@ export default class WindowCredits extends Overlay {
       .buildElement()
       .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Crédits'}).buildElement()
+          .addHeader(1, {'class': 'bm-screenreader', 'textContent': 'Crédits'}).buildElement()
         .buildElement()
-        .addHr().buildElement()
         .addDiv({'class': 'bm-container bm-scrollable'})
           .addSpan({'role': 'img', 'aria-label': this.name})
             .addSpan({'innerHTML': ascii, 'class': 'bm-ascii', 'aria-hidden': 'true'}).buildElement()

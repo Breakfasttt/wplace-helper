@@ -117,8 +117,9 @@ export default class WindowWizard extends Overlay {
           button.ontouchend = () => {button.click()}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
         .addDiv(undefined, (instance, div) => {
+          instance.addSpan({'class': 'bm-dragbar-text', 'textContent': 'Templates'}).buildElement(); // Window name, always in the band
           if (!wStartsExp) { // If we start collapsed, add the dragbar header
-            instance.addHeader(1, {'textContent': 'Templates'}).buildElement();
+            instance.addHeader(1, {'class': 'bm-screenreader', 'textContent': 'Templates'}).buildElement();
           }
         }).buildElement() // Contains the minimized h1 element
         .addButton({'class': 'bm-button-circle', 'innerHTML': icons.close, 'aria-label': 'Fermer la fenêtre Templates'}, (instance, button) => {
@@ -128,9 +129,8 @@ export default class WindowWizard extends Overlay {
       .buildElement()
       .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Templates'}).buildElement()
+          .addHeader(1, {'class': 'bm-screenreader', 'textContent': 'Templates'}).buildElement()
         .buildElement()
-        .addHr().buildElement()
         .addDiv({'class': 'bm-container'})
           .addHeader(2, {'textContent': 'Stockage'}).buildElement()
           .addP({'id': 'bm-wizard-status', 'textContent': 'Lecture du stockage des templates…'}).buildElement()
@@ -165,38 +165,38 @@ export default class WindowWizard extends Overlay {
 
       // ...AND IF the MINOR version is up-to-date...
       if (schemaVersionArray[1] == schemaVersionBleedingEdgeArray[1]) {
-        schemaHealthBanner = 'Template storage health: <b style="color:#0f0;">Healthy!</b><br>No futher action required. (Reason: Semantic version matches)';
+        schemaHealthBanner = 'État du stockage : <b class="bm-health bm-health-good">bon</b><br>Rien à faire : le format du stockage est à jour.';
         this.schemaHealth = 'Good';
       } else { // ...else, the MINOR version is out-of-date
-        schemaHealthBanner = 'Template storage health: <b style="color:#ff0;">Poor!</b><br>You can still use your template, but some features may not work. It is recommended that you update Calquyt\'s template storage. (Reason: MINOR version mismatch)';
+        schemaHealthBanner = 'État du stockage : <b class="bm-health bm-health-poor">à mettre à jour</b><br>Tes templates restent utilisables, mais certaines fonctions peuvent manquer. Mets le stockage à jour avec le bouton ci-dessous.';
         this.schemaHealth = 'Poor';
       }
     } else if (schemaVersionArray[0] < schemaVersionBleedingEdgeArray[0]) {
       // ...ELSE IF the MAJOR version is out-of-date
       
-      schemaHealthBanner = 'Template storage health: <b style="color:#f00;">Bad!</b><br>It is guaranteed that some features are broken. You <em>might</em> still be able to use the template. It is HIGHLY recommended that you download all templates and update Calquyt\'s template storage before continuing. (Reason: MAJOR version mismatch)';
+      schemaHealthBanner = 'État du stockage : <b class="bm-health bm-health-bad">obsolète</b><br>Certaines fonctions ne marchent plus. Télécharge tous tes templates, puis mets le stockage à jour avant de continuer.';
       this.schemaHealth = 'Bad';
     } else {
       // ...ELSE the Semantic version is unknown
 
-      schemaHealthBanner = 'Template storage health: <b style="color:#f00">Dead!</b><br>Calquyt can not load the template storage. (Reason: MAJOR version unknown)';
+      schemaHealthBanner = 'État du stockage : <b class="bm-health bm-health-bad">illisible</b><br>Calquyt ne sait pas lire ce stockage (format inconnu).';
       this.schemaHealth = 'Dead';
     }
 
     // Further recovery directions (only displayed if health is NOT 'Good')
-    const recoveryInstructions = `<hr style="margin:.5ch">If you want to continue using your current templates, then make sure the template storage (schema) is up-to-date.<br>If you don't want to update the template storage, then downgrade Calquyt to version <b>${escapeHTML(this.scriptVersion)}</b> to continue using your templates.<br>Alternatively, if you don't care about corrupting the templates listed below, you can fix any issues with the template storage by uploading a new template.`;
+    const recoveryInstructions = `<hr>Pour garder tes templates, mets le stockage à jour. Sinon, reviens à Calquyt <b>${escapeHTML(this.scriptVersion)}</b>. Ajouter une nouvelle image répare aussi le stockage, mais peut abîmer les templates listés ci-dessous.`;
 
     // Obtains the last time Wplace was updated
     const wplaceUpdateTime = getWplaceVersion();
-    let wplaceUpdateTimeLocalized = wplaceUpdateTime ? localizeDate(wplaceUpdateTime) : '???';
+    let wplaceUpdateTimeLocalized = wplaceUpdateTime ? localizeDate(wplaceUpdateTime) : 'inconnue';
 
     // Display schema health to user
-    this.updateInnerHTML('#bm-wizard-status', `${schemaHealthBanner}<br>Your templates were created during Calquyt version <b>${escapeHTML(this.scriptVersion)}</b> with schema version <b>${escapeHTML(this.schemaVersion)}</b>.<br>The current Calquyt version is <b>${escapeHTML(this.version)}</b> and requires schema version <b>${escapeHTML(this.schemaVersionBleedingEdge)}</b>.<br>Wplace was last updated on <b>${wplaceUpdateTimeLocalized}</b>.${(this.schemaHealth != 'Good') ? recoveryInstructions : ''}`);
+    this.updateInnerHTML('#bm-wizard-status', `${schemaHealthBanner}<br>Templates enregistrés avec Calquyt <b>${escapeHTML(this.scriptVersion)}</b>, format <b>${escapeHTML(this.schemaVersion)}</b>.<br>Calquyt actuel : <b>${escapeHTML(this.version)}</b>, format attendu <b>${escapeHTML(this.schemaVersionBleedingEdge)}</b>.<br>Dernière mise à jour de wplace : <b>${wplaceUpdateTimeLocalized}</b>.${(this.schemaHealth != 'Good') ? recoveryInstructions : ''}`);
     
     // Create button options (only if schema is not 'Dead')
     const buttonOptions = new Overlay(this.name, this.version);
     if (this.schemaHealth != 'Dead') {
-      buttonOptions.addDiv({'class': 'bm-container bm-flex-center bm-center-vertically', 'style': 'gap: 1.5ch;'})
+      buttonOptions.addDiv({'class': 'bm-container bm-wizard-actions'})
         buttonOptions.addButton({'textContent': 'Télécharger tous les templates'}, (instance, button) => {
           button.onclick = () => {
             button.disabled = true;
@@ -266,7 +266,7 @@ export default class WindowWizard extends Overlay {
 
           templateList.addDiv({'class': 'bm-container bm-flex-center'})
             .addDiv({'class': 'bm-flex-center', 'style': 'flex-direction: column; gap: 0;'})
-              .addDiv({'class': 'bm-wizard-template-container-image', 'textContent': templateImage || '🖼️'})
+              .addDiv({'class': 'bm-wizard-template-container-image', 'innerHTML': templateImage || icons.image})
                 // TODO: Add image element and SVG fallback
               .buildElement()
               .addSmall({'textContent': `#${sortIDLocalized}`}).buildElement()
@@ -304,9 +304,8 @@ export default class WindowWizard extends Overlay {
       const loadingScreen = new Overlay(this.name, this.version);
       loadingScreen.addDiv({'class': 'bm-container'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Templates'}).buildElement()
+          .addHeader(1, {'class': 'bm-screenreader', 'textContent': 'Templates'}).buildElement()
         .buildElement()
-        .addHr().buildElement()
         .addDiv({'class': 'bm-container'})
           .addHeader(2, {'textContent': 'Stockage'}).buildElement()
           .addP({'textContent': 'Mise à jour du stockage des templates…'}).buildElement()

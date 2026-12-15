@@ -86,8 +86,9 @@ export default class WindowSettings extends Overlay {
           button.ontouchend = () => {button.click()}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
         .addDiv(undefined, (instance, div) => {
+          instance.addSpan({'class': 'bm-dragbar-text', 'textContent': 'Réglages'}).buildElement(); // Window name, always in the band
           if (!wStartsExp) { // If we start collapsed, add the dragbar header
-            instance.addHeader(1, {'textContent': 'Réglages'}).buildElement();
+            instance.addHeader(1, {'class': 'bm-screenreader', 'textContent': 'Réglages'}).buildElement();
           }
         }).buildElement() // Contains the minimized h1 element
         .addDiv({'class': 'bm-flex-center'})
@@ -99,9 +100,8 @@ export default class WindowSettings extends Overlay {
       .buildElement()
       .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Réglages'}).buildElement()
+          .addHeader(1, {'class': 'bm-screenreader', 'textContent': 'Réglages'}).buildElement()
         .buildElement()
-        .addHr().buildElement()
         .addP({'textContent': 'Les réglages s\'enregistrent en 2 secondes.'}).buildElement()
         .addDiv({'class': 'bm-container bm-scrollable'}, (instance, div) => {
           // Each category in the settings window

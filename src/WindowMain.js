@@ -1,8 +1,7 @@
 import Overlay from "./Overlay";
-import { colorpalette, consoleCSS, getClipboardData, localizeNumber } from "./utils";
+import { colorpalette, consoleCSS, frenchColorName, getClipboardData, localizeNumber } from "./utils";
 import { icons } from "./icons";
 import WindowCredits from "./WindowCredits";
-import WindowFilter from "./WindowFilter";
 import WindowWizard from "./WindowWizard";
 
 /** The overlay builder for the main Calquyt window.
@@ -156,6 +155,13 @@ export default class WindowMain extends Overlay {
       // Remaining paint per color: one pot per template color
       .addUl({'id': 'bm-pots', 'class': 'bm-pots', 'aria-label': 'Couleurs restantes'}).buildElement()
       .addP({'id': 'bm-pots-empty', 'class': 'bm-pots-empty', 'textContent': 'Pose un calque pour voir ici les couleurs à poser.'}).buildElement()
+      .addButton({'id': 'bm-pots-show-all', 'class': 'bm-pots-show-all', 'hidden': true}, (instance, button) => {
+        button.onclick = () => {
+          this.#templateManager()?.shouldFilterColor?.clear();
+          this.handleDisplayStatus('Toutes les couleurs sont réaffichées. Elles reviennent quand wplace recharge les tuiles.');
+          this.#renderProgress();
+        };
+      }).buildElement()
 
       // Fresh status or error message (cleared after a while)
       .addP({'id': this.outputStatusId, 'class': 'bm-status', 'role': 'status'}).buildElement()
@@ -211,7 +217,7 @@ export default class WindowMain extends Overlay {
           .addButton({'id': 'bm-calque-lock', 'class': 'bm-calque-lock', 'aria-pressed': 'true', 'title': 'Déverrouillé, le calque se déplace au clic sur la carte et aux flèches'}, (instance, button) => {
             button.onclick = () => this.#setLocked(button.getAttribute('aria-pressed') != 'true');
           }).buildElement()
-          .addInputFile({'class': 'bm-input-file', 'textContent': 'Ajouter une image', 'accept': 'image/png, image/jpeg, image/webp, image/bmp, image/gif'}).buildElement()
+          .addInputFile({'class': 'bm-input-file', 'textContent': 'Ajouter une image', 'accept': 'image/png, image/jpeg, image/webp, image/bmp, image/gif'}) // Closes its own container
           .addButton({'id': 'bm-calque-remove', 'class': 'bm-button-danger', 'textContent': 'Retirer'}, (instance, button) => {
             button.onclick = () => this.#removeCalque();
           }).buildElement()
@@ -241,9 +247,6 @@ export default class WindowMain extends Overlay {
             this.settingsManager.setWindowWizard(wizard);
             wizard.buildWindow();
           }
-        }).buildElement()
-        .addButton({'textContent': 'Couleurs', 'title': 'Filtrer et trier les couleurs du template'}, (instance, button) => {
-          button.onclick = () => this.#buildWindowFilter();
         }).buildElement()
         .addButton({'textContent': 'Réglages'}, (instance, button) => {
           button.onclick = () => {
@@ -295,6 +298,23 @@ export default class WindowMain extends Overlay {
 
   /** Pending pivot move (nudges come in bursts) @type {number | undefined} */
   #moveTimeout;
+
+  /** Hides or shows a color on the calque (it changes when wplace reloads the tiles).
+   * @param {number} colorID - Palette color ID
+   * @param {string} name - Color name, for the status line
+   */
+  #toggleColor(colorID, name) {
+    const hiddenColors = this.#templateManager()?.shouldFilterColor;
+    if (!hiddenColors) {return;}
+    if (hiddenColors.get(colorID)) {
+      hiddenColors.delete(colorID);
+      this.handleDisplayStatus(`${name} réaffiché sur le calque.`);
+    } else {
+      hiddenColors.set(colorID, true);
+      this.handleDisplayStatus(`${name} masqué sur le calque : les autres couleurs restent. Effet au prochain rechargement des tuiles.`);
+    }
+    this.#renderProgress();
+  }
 
   /** @returns {Object | undefined} The template manager */
   #templateManager() {
@@ -445,6 +465,8 @@ export default class WindowMain extends Overlay {
     }
     await this.#templateManager()?.createTemplate(file, file.name.replace(/\.[^/.]+$/, ''), pivot);
     input.value = ''; // The same image can be added again
+    const button = input.nextElementSibling;
+    if (button) {button.textContent = 'Ajouter une image'; button.style.maxWidth = '';}
   }
 
   /** Deletes the calque from the library, after confirmation. */
@@ -526,6 +548,14 @@ export default class WindowMain extends Overlay {
 
     if (potsEmpty) {potsEmpty.hidden = hasTemplates;}
 
+    const hiddenColors = this.#templateManager()?.shouldFilterColor ?? new Map();
+    const hiddenCount = [...hiddenColors.values()].filter(Boolean).length;
+    const showAll = document.querySelector('#bm-pots-show-all');
+    if (showAll) {
+      showAll.hidden = !hasTemplates || (hiddenCount == 0);
+      showAll.textContent = `Tout réafficher (${hiddenCount} couleur${hiddenCount == 1 ? '' : 's'} masquée${hiddenCount == 1 ? '' : 's'})`;
+    }
+
     const colors = [...totalPerColor]
       .filter(([colorID, total]) => (colorID != 0) && (colorID != -2) && (total > 0))
       .map(([colorID, total]) => {
@@ -536,16 +566,26 @@ export default class WindowMain extends Overlay {
 
     const potElements = colors.map(({ colorID, total, correct, left }) => {
       const paletteColor = colorpalette.find(color => color.id == colorID);
-      const name = (colorID == -1) ? 'Pixels à effacer' : (paletteColor?.name ?? `Couleur ${colorID}`);
+      const name = (colorID == -1) ? 'Pixels à effacer' : (paletteColor ? frenchColorName(paletteColor.name) : `Couleur ${colorID}`);
       const rgb = paletteColor?.rgb ?? [222, 250, 206];
+
+      const isHidden = !!hiddenColors.get(colorID);
 
       const pot = document.createElement('li');
       pot.className = 'bm-pot';
       if (left == 0) {pot.classList.add('bm-pot-done');}
       if (colorID == -1) {pot.classList.add('bm-pot-erase');}
+      if (isHidden) {pot.classList.add('bm-pot-hidden');}
       pot.style.setProperty('--bm-pot-color', `rgb(${rgb.join(' ')})`);
       pot.style.setProperty('--bm-pot-level', String(total ? left / total : 0));
-      pot.title = `${name} : ${localizeNumber(correct)} / ${localizeNumber(total)} posés`;
+
+      // The pot is the color's show/hide switch on the calque
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'bm-pot-toggle';
+      toggle.setAttribute('aria-pressed', String(!isHidden));
+      toggle.title = `${name} : ${localizeNumber(correct)} / ${localizeNumber(total)} posés. Clic : ${isHidden ? 'réafficher' : 'masquer'} sur le calque`;
+      toggle.onclick = () => this.#toggleColor(colorID, name);
 
       const jar = document.createElement('span');
       jar.className = 'bm-pot-jar';
@@ -562,25 +602,21 @@ export default class WindowMain extends Overlay {
 
       const screenReaderText = document.createElement('span');
       screenReaderText.className = 'bm-screenreader';
-      screenReaderText.textContent = `${name}, ${left == 0 ? 'terminée' : `${localizeNumber(left)} restants`}`;
+      screenReaderText.textContent = `${name}, ${left == 0 ? 'terminée' : `${localizeNumber(left)} restants`}${isHidden ? ', masquée sur le calque' : ''}`;
 
-      pot.append(jar, label, remaining, screenReaderText);
+      if (isHidden) {
+        const hiddenMark = document.createElement('span');
+        hiddenMark.className = 'bm-pot-hidden-mark';
+        hiddenMark.innerHTML = icons.eyeOff;
+        jar.appendChild(hiddenMark);
+      }
+
+      toggle.append(jar, label, remaining, screenReaderText);
+      pot.appendChild(toggle);
       return pot;
     });
 
     pots.replaceChildren(...potElements);
-  }
-
-  /** Displays a new color filter window.
-   * This is a helper function that creates a new class instance.
-   * This might cause a memory leak. I pray that this is not the case...
-   * @since 0.88.330
-   */
-  #buildWindowFilter() {
-    const windowFilter = new WindowFilter(this); // Creates a new color filter window instance
-    windowFilter.setSettingsManager(this.settingsManager);
-    this.settingsManager?.setWindowFilter(windowFilter);
-    windowFilter.buildWindow();
   }
 
   /** Handles pasting into the coordinate input boxes in the main Calquyt window.

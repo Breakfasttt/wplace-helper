@@ -10,30 +10,32 @@
 #bm-window-settings .bm-highlight-preset-container {
   display: flex;
   flex-direction: column;
-  width: 13%;
+  align-items: center;
+  gap: 2px;
+  width: 64px;
 }
 
 /* Highlight preset title */
 #bm-window-settings .bm-highlight-preset-container span {
   width: fit-content;
   margin: auto;
-  font-size: 0.7em;
+  color: var(--bm-muted);
 }
 
 /* Highlight preset button */
 #bm-window-settings .bm-highlight-preset-container button {
-  width: fit-content;
+  width: 100%;
+  min-height: 0;
   padding: 0;
   border-radius: 0;
 }
 
 /* Highlight preset SVG */
 #bm-window-settings .bm-highlight-preset-container svg {
-  stroke: #333;
+  stroke: var(--bm-ink);
   stroke-width: 0.02px;
   width: 100%;
-  min-width: 1.5ch;
-  max-width: 14.5ch;
+  display: block;
 }
 
 /* Highlight preset SVG on hover/focus */
@@ -46,9 +48,7 @@
 #bm-window-settings .bm-highlight-grid {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  width: 25%;
-  min-width: 3ch;
-  max-width: 15ch;
+  width: 96px;
 }
 
 /* Highlight pattern button */
@@ -65,7 +65,7 @@
 
 /* Highlight pattern button in 'Incorrect' mode */
 #bm-window-settings .bm-highlight-grid > button[data-status="Incorrect"] {
-  background-color: #c8321e;
+  background-color: var(--bm-danger);
 }
 
 /* Highlight pattern button in 'Template' mode */

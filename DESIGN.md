@@ -251,9 +251,9 @@ Une palette de kit : encre et carton pour la structure, un cobalt pour l'identit
 
 Les fenêtres flottent au-dessus d'une carte plein écran, en position fixe, déplaçables par le bandeau. La fenêtre principale a une largeur fixe de 340px parce que la grille des pots est calculée pour elle ; les autres fenêtres en mode fenêtré plafonnent à 340px. Repliée, une fenêtre se réduit à son bandeau (environ 40px de haut) ; la fenêtre principale y affiche alors son pourcentage d'avancement à côté de son nom.
 
-Le contenu a une marge intérieure de 12px. Le rythme vertical est serré : 4, 6, 8, 10 et 12px. 12px sépare les grandes zones (avancement, pots, section repliable, pied) ; 10px sépare les champs d'une section et décolle la ligne d'état. La grille des pots compte 5 colonnes égales (écart 12px en vertical, 8px en horizontal) et défile au-delà de 268px de haut. Le pied de la fenêtre principale est une grille de 4 boutons (1.3fr pour le bouton principal, 1fr pour les trois autres, écart 6px).
+Le contenu a une marge intérieure de 12px. Le rythme vertical est serré : 4, 6, 8, 10 et 12px. 12px sépare les grandes zones (avancement, pots, section repliable, pied) ; 10px sépare les champs d'une section et décolle la ligne d'état. La grille des pots compte 5 colonnes égales (écart 12px en vertical, 8px en horizontal) et défile au-delà de 268px de haut. Le pied de la fenêtre principale est une grille de 3 boutons égaux (Templates, Réglages, Crédits, écart 6px), épinglé en bas de la zone qui défile : il porte la marge du bas, sur fond Carton, sous un trait de 2px en Trait de Découpe. La fenêtre Couleurs n'existe plus : les pots en tiennent lieu.
 
-L'ordre de lecture est fixe : avancement, pots (la couleur qui a le plus de peinture restante d'abord, les couleurs finies à la fin), ligne d'état (seulement quand un message est frais), section Calque (choix du template, pivot, actions, panneau de déplacement, ligne de compte), puis le pied avec les actions rares.
+L'ordre de lecture est fixe : avancement, pots (la couleur qui a le plus de peinture restante d'abord, les couleurs finies à la fin), bouton « Tout réafficher » (seulement quand une couleur est masquée), ligne d'état (seulement quand un message est frais), section Calque (choix du template, pivot, actions, panneau de déplacement, ligne de compte), puis le pied avec les actions rares.
 
 Dans la section Calque, le pivot est une rangée : bouton repère carré de 30px, puis quatre champs égaux (écart 6px), surmontés de leurs noms en Encre Délavée alignés sur eux. Les actions forment une grille de deux colonnes (verrou en 1fr, Retirer à sa taille, écart 8px) ; l'ajout d'image prend toute la seconde rangée.
 
@@ -293,7 +293,7 @@ Un bouton à bascule (`aria-pressed`) avec icône de cadenas et libellé, écart
 
 ### Bandeau de fenêtre (Navigation)
 - **Style :** bande cobalt pleine largeur, au moins 40px de haut, marge 6px 8px, séparée du contenu par un trait d'encre de 2px (masqué quand la fenêtre est repliée). Curseur de saisie-main : c'est la poignée de déplacement.
-- **Contenu :** chevron de repli (tourne de -90° quand la fenêtre est repliée), nom de la fenêtre en Title (13px, 800, capitales, 0.08em) blanc, tronqué par une ellipse, puis les commandes à droite.
+- **Contenu :** chevron de repli (tourne de -90° quand la fenêtre est repliée), nom de la fenêtre en Title (13px, 800, capitales, 0.08em) blanc, puis les commandes à droite. Chaque fenêtre porte son nom dans le bandeau, jamais en titre dans le contenu (le `h1` du contenu est réservé aux lecteurs d'écran). Une donnée vivante peut suivre le nom en Jaune Étiquette, alignée sur la ligne de base à 8px, et c'est elle qui s'efface en premier quand la place manque.
 - **Pourcentage replié :** fenêtre principale repliée seulement, le pourcentage d'avancement suit le nom, aligné sur la ligne de base à 8px, en 800 et en Jaune Étiquette. Il disparaît dès que la fenêtre est dépliée (le bloc d'avancement le montre).
 
 ### Interrupteur Calque
@@ -309,6 +309,7 @@ Un pot par couleur du template, dans une grille de 5 colonnes.
 - **Étiquette :** numéro de couleur `#NN` en 13px/800, reste en Encre Délavée dessous, interligne 1.25.
 - **Fini :** bocal en Carton Creusé, contour et couvercle en encre à 45 %, numéro barré, reste remplacé par « fini ». Les pots finis passent en fin de grille.
 - **À effacer :** étiquette « Eff. », peinture remplacée par des hachures à 45° Effacé wplace / Carton (pas de 3px).
+- **Interrupteur de couleur :** le pot entier est un bouton (`aria-pressed`) qui masque ou réaffiche sa couleur sur le calque. Sans fond ni contour, rayon 4px, survol en Carton Creusé. Masqué : peinture à 25 % d'opacité, œil barré d'encre (18px) au centre du bocal, reste en italique. Le nom français de la couleur et le détail « posés / total » sont dans l'infobulle.
 
 ### Sections repliables
 Un `details` séparé du reste par un trait de découpe (10px au-dessus), titre en Heading (13px, 800, capitales, 0.06em) précédé d'un chevron dessiné au trait (2px) qui pivote de -45° à 45° à l'ouverture. La section Calque range ce qui n'est pas utile pendant qu'on peint ; elle s'ouvre d'elle-même tant qu'aucun calque n'est actif.
@@ -328,7 +329,10 @@ Un `details` séparé du reste par un trait de découpe (10px au-dessus), titre 
 Un paragraphe (`role="status"`), fond Carton Creusé sans contour, rayon 4px, marge 6px 8px, 13px. Il n'existe à l'écran que tant qu'un message est frais : une confirmation s'efface après quelques secondes et la ligne disparaît. Une erreur reste jusqu'au message suivant, en Rouge Erreur graisse 600 sur Rose Erreur. C'est la voix de Calquyt.
 
 ### Cards / Containers
-Les cartes de couleur (fenêtre Couleurs) et de template (fenêtre Templates) reprennent la grammaire du bouton : fond Carton, contour d'encre de 2px, rayon 4px, marge intérieure 8px, survol et focus interne en Carton Creusé.
+Les cartes de template (fenêtre Templates) reprennent la grammaire du bouton : fond Carton, contour d'encre de 2px, rayon 4px, marge intérieure 8px, survol et focus interne en Carton Creusé. L'image du template est une case de 44px cernée d'encre, sur Carton Creusé, avec l'icône image en attendant de vraies vignettes. Les groupes d'options (`fieldset`) sont cernés d'un pointillé de 2px en Trait de Découpe, rayon 4px, légende en Heading.
+
+### État du stockage (fenêtre Templates)
+Un mot d'état, jamais une couleur seule : « bon » en cobalt, « à mettre à jour » en Encre sur Jaune Étiquette, « obsolète » ou « illisible » en Rouge Erreur sur Rose Erreur (marge 0 4px, rayon 3px).
 
 ## Do's and Don'ts
 

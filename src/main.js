@@ -10,7 +10,6 @@ import WindowMain from './WindowMain.js';
 import SettingsManager from './settingsManager.js';
 import WindowCredits from './WindowCredits.js';
 import WindowWizard from './WindowWizard.js';
-import WindowFilter from './WindowFilter.js';
 
 const name = GM_info.script.name.toString(); // Name of userscript
 const version = GM_info.script.version.toString(); // Version of userscript
@@ -483,15 +482,6 @@ console.debug(`%c${name}%c: Calquyt after spy code injected.`, consoleCSS.BLUE, 
     console.debug(`%c${name}%c: Building %cSettings Window%c...`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
     settingsManager.setSettingsManager(settingsManager); // Gives Settings Window access to the settings manager
     settingsManager.buildWindow(); // Builds the settings window
-  }
-
-  // If the Color Filter window exists, build it
-  if (windowStates['fltr']?.[WINDOW_EXISTS]) {
-    console.debug(`%c${name}%c: Building %cColor Filter Window%c...`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
-    const filter = new WindowFilter(windowMain); // Supposed to pass in a window class as the executor
-    filter.setSettingsManager(settingsManager);
-    settingsManager.setWindowFilter(filter);
-    filter.buildWindow();
   }
 
   console.debug(`%c${name}%c: End of Calquyt file.`, consoleCSS.BLUE, consoleCSS.RESET);
