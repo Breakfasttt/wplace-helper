@@ -146,8 +146,11 @@ export default class ApiManager {
                   'div.flex[class^="mt-"]:has(div[class*="md"][class*="hidden"]), div.flex[class*=" mt-"]:has(div[class*="md"][class*="hidden"])'
                 )
 
-                // Adds the display coordinate flexbox container to the pixel info menu
-                ourSibling.insertAdjacentElement('afterend', displayCoords);
+                // Adds the display coordinate flexbox container to the pixel info menu.
+                // wplace changes its markup: without the expected container, fall back to the coordinates' own parent
+                const anchor = ourSibling ?? element.parentElement;
+                if (!anchor) {break;}
+                anchor.insertAdjacentElement('afterend', displayCoords);
               } else {
                 // Else, we delete the current contents of the display coords
                 displayCoords.innerHTML = '';

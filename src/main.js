@@ -58,6 +58,13 @@ const spyCodeInjection = () => {
   }
 
   // Overrides the fetch function on the window
+  /** Responses already handled by a Calquyt hook. When the hook is re-applied over another fetch hook, the
+   * older Calquyt hook sits inside the new one: without this, every tile would be enlarged and drawn on twice,
+   * and the outer pass would count the template it finds drawn on the tile as painted pixels.
+   * @type {WeakSet<Object>}
+   */
+  const handledResponses = new WeakSet();
+
   function fetchHookFactory_Build(possiblyHookedFetch) {
     // This function assignment is specifically referred to as a "fetch hook"
     // It contains Calquyt's code to filter which network requests are sent to Calquyt.
@@ -75,7 +82,14 @@ const spyCodeInjection = () => {
 
     const boundPossiblyHookedFetch = possiblyHookedFetch.bind(window);
 
+    // Every response this hook returns is marked, so an outer Calquyt hook passes it through untouched
     return async function(...args) {
+      const handled = await hookBody(...args);
+      if (handled && (typeof handled == 'object')) {handledResponses.add(handled);}
+      return handled;
+    };
+
+    async function hookBody(...args) {
 
       // Attempts to make a fetch request
       let response = undefined;
@@ -87,6 +101,9 @@ const spyCodeInjection = () => {
         throw exception; // There was no response, so we can't `return` anything expected.
         // The exception will spread up through all layers (the stack) of all fetch hooks, since a Promise is expected to be returned.
       }
+
+      // Already handled by an inner Calquyt hook: pass it through
+      if (response && handledResponses.has(response)) {return response;}
 
       const cloned = response.clone(); // Makes a copy of the response
       
@@ -176,10 +193,11 @@ const spyCodeInjection = () => {
               } catch (exception) {
 
                 console.warn(`%c${name} Closer%c: %c${fetchedBlobQueue.size}%c Failed to resolve image blob request related to endpoint "${endpointName}" (%c${blobUUID}%c)!\nThe original blob will be returned. Error: `, consoleStyle, '', 'color: deepskyblue;', '', 'color: magenta;', '', 'color: deepskyblue;', '', exception);
-                return blobData; // Returns the original blob
+                return response; // Returns the original response (a Response, never a bare Blob)
               }
             } else {
               console.warn(`%c${name} Closer%c: %c${fetchedBlobQueue.size}%c The recieved message for the blob related to the endpoint "${endpointName}" (%c${blobUUID}%c) does not match the expected format! Waiting until a proper message is sent...`, consoleStyle, '', 'color: deepskyblue;', '', 'color: magenta;', '', 'color: deepskyblue;', '');
+              return response; // The listener is already removed: answer with the original tile
             }
           };
 
@@ -266,7 +284,7 @@ const spyCodeInjection = () => {
       // However, the code to create the Response is in here.
 
       return response; // Returns the original response, because it did not match anything Calquyt uses
-    };
+    }
   }
 
   // Wraps whatever window.fetch currently exists, with the spy code fetch hook
