@@ -776,12 +776,19 @@ export default class TemplateManager {
         instance.pixelCount['correct'] ??= {};
         instance.pixelCount['correct'][tileCoords] = pixelsCorrect;
       }
+      console.info(`[Calquyt diag] tile ${tileCoords} from cache`);
       this.windowMain?.updateProgress?.();
       return cachedTile.blob;
     }
     const correctForCache = [];
 
     const tileBitmap = await createImageBitmap(tileBlob);
+
+    // A wplace tile is 1000x1000: a bigger one was already enlarged and drawn on by another overlay script
+    if (this.#isTileFromAnotherOverlay(tileBitmap)) {
+      tileBitmap.close();
+      return tileBlob;
+    }
 
     // The tile is read at 1x: the correct pixel calculation only needs one value per pixel (4 MB instead of 36 MB)
     const tileReadCanvas = new OffscreenCanvas(this.tileSize, this.tileSize);
@@ -906,10 +913,26 @@ export default class TemplateManager {
       this.#drawTargetRings(context, pixelsToFill);
     }
 
+    console.info(`[Calquyt diag] tile ${tileCoords} size=${this.tileSize}x${this.tileSize} correct=${correctForCache.reduce((sum, [, map]) => sum + [...map].filter(([id]) => id != 0).reduce((s, [, n]) => s + n, 0), 0)} toFill=${pixelsToFillCount}`);
     const renderedBlob = await canvas.convertToBlob({ type: 'image/png' });
     this.#writeTileCache(cacheKey, { blob: renderedBlob, correct: correctForCache });
     this.windowMain?.updateProgress?.();
     return renderedBlob;
+  }
+
+  /** Tells whether a tile was already enlarged by another overlay script (Blue Marble, another Calquyt...).
+   * Its pixels then include that script's template, so every count would be wrong: Calquyt leaves it alone and says why.
+   * @param {ImageBitmap} tileBitmap - The tile received
+   * @returns {boolean} True if the tile is not a plain wplace tile
+   * @since 0.97.5
+   */
+  #isTileFromAnotherOverlay(tileBitmap) {
+    if ((tileBitmap.width <= this.tileSize) && (tileBitmap.height <= this.tileSize)) {return false;} // Plain tile (or a tiny placeholder for an empty area)
+    if (!this.anotherOverlayReported) {
+      this.anotherOverlayReported = true;
+      this.windowMain?.handleDisplayError?.('Un autre script de calque (Blue Marble ?) modifie déjà les tuiles, les compteurs seraient faux. Désactive-le dans Tampermonkey, puis recharge wplace.');
+    }
+    return true;
   }
 
   /** Draws a target ring around each pixel to fill.
@@ -1024,6 +1047,10 @@ export default class TemplateManager {
     if (templateTiles.length == 0) {return tileBlob;}
 
     const tileBitmap = await createImageBitmap(tileBlob);
+    if (this.#isTileFromAnotherOverlay(tileBitmap)) {
+      tileBitmap.close();
+      return tileBlob;
+    }
     const size = tileBitmap.width; // Native tile size, as the caller expects it
     const canvas = new OffscreenCanvas(size, size);
     const context = canvas.getContext('2d', { willReadFrequently: true });

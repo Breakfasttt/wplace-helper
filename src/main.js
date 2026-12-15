@@ -114,11 +114,15 @@ const spyCodeInjection = () => {
           .catch(err => {
             console.error(`%c${name} Opener%c: Failed to send %cJSON%c message about endpoint: "${endpointName}"! Error: `, consoleStyle, '', 'color: magenta;', '', err);
           });
-      } else if (contentType.includes('image/') && (!endpointName.includes('openfreemap') && !endpointName.includes('maps')) && getTileRequestKind(args)) {
+      } else if (contentType.includes('image/') && endpointName.includes('/tiles/') && !getTileRequestKind(args)) {
+        console.info(`[Calquyt diag] tile request kind=untouched url=${String(endpointName).split('/tiles/')[1]} init=${JSON.stringify(args[1] ?? null)} isRequest=${args[0] instanceof Request}`);
+      }
+      if (contentType.includes('image/') && (!endpointName.includes('openfreemap') && !endpointName.includes('maps')) && getTileRequestKind(args)) {
         // Fetch custom for all images but opensourcemap.
         // Callers other than the map renderer read the tile at 1x: they must never get the 3x overlay
         // (see `getTileRequestKind`).
         const requestKind = getTileRequestKind(args);
+        if (endpointName.includes('/tiles/')) {console.info(`[Calquyt diag] tile request kind=${requestKind} url=${String(endpointName).split('/tiles/')[1]} init=${JSON.stringify(args[1] ?? null)} isRequest=${args[0] instanceof Request}`);}
 
         const blink = Date.now(); // Current time
 
@@ -361,7 +365,7 @@ console.debug(`%c${name}%c: Calquyt after spy code injected.`, consoleCSS.BLUE, 
     // Unfortunatly, there are multiple copies of the spy code running now, but that can't be bad riiiiiiight?
 
     // Since Calquyt is already initalized, we can modify the window before building the window :melting_face:
-    new WindowMain(name, version).handleDisplayError('You have multiple copies of Calquyt running! Open your userscript manager and disable all but one.');
+    new WindowMain(name, version).handleDisplayError('Calquyt tourne en plusieurs exemplaires : dans Tampermonkey, n\'en garde qu\'un seul actif, puis recharge wplace.');
 
     // Crash this instance of Calquyt so we don't cause race conditions, overlapping UI, etc.
     throw new Error(`Calquyt has already initalized! Do you have multiple copies of Calquyt running simultaneously?`);
