@@ -776,7 +776,6 @@ export default class TemplateManager {
         instance.pixelCount['correct'] ??= {};
         instance.pixelCount['correct'][tileCoords] = pixelsCorrect;
       }
-      console.info(`[Calquyt diag] tile ${tileCoords} from cache`);
       this.windowMain?.updateProgress?.();
       return cachedTile.blob;
     }
@@ -913,7 +912,6 @@ export default class TemplateManager {
       this.#drawTargetRings(context, pixelsToFill);
     }
 
-    console.info(`[Calquyt diag] tile ${tileCoords} size=${this.tileSize}x${this.tileSize} correct=${correctForCache.reduce((sum, [, map]) => sum + [...map].filter(([id]) => id != 0).reduce((s, [, n]) => s + n, 0), 0)} toFill=${pixelsToFillCount}`);
     const renderedBlob = await canvas.convertToBlob({ type: 'image/png' });
     this.#writeTileCache(cacheKey, { blob: renderedBlob, correct: correctForCache });
     this.windowMain?.updateProgress?.();

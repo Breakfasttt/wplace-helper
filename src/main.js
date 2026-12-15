@@ -131,15 +131,12 @@ const spyCodeInjection = () => {
           .catch(err => {
             console.error(`%c${name} Opener%c: Failed to send %cJSON%c message about endpoint: "${endpointName}"! Error: `, consoleStyle, '', 'color: magenta;', '', err);
           });
-      } else if (contentType.includes('image/') && endpointName.includes('/tiles/') && !getTileRequestKind(args)) {
-        console.info(`[Calquyt diag] tile request kind=untouched url=${String(endpointName).split('/tiles/')[1]} init=${JSON.stringify(args[1] ?? null)} isRequest=${args[0] instanceof Request}`);
       }
       if (contentType.includes('image/') && (!endpointName.includes('openfreemap') && !endpointName.includes('maps')) && getTileRequestKind(args)) {
         // Fetch custom for all images but opensourcemap.
         // Callers other than the map renderer read the tile at 1x: they must never get the 3x overlay
         // (see `getTileRequestKind`).
         const requestKind = getTileRequestKind(args);
-        if (endpointName.includes('/tiles/')) {console.info(`[Calquyt diag] tile request kind=${requestKind} url=${String(endpointName).split('/tiles/')[1]} init=${JSON.stringify(args[1] ?? null)} isRequest=${args[0] instanceof Request}`);}
 
         const blink = Date.now(); // Current time
 
