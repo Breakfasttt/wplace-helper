@@ -1,37 +1,244 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T13:30:00Z",
+  "generatedAt": "2026-12-15T12:28:15Z",
   "title": "Design System: Calquyt",
   "extensions": {
     "colorMeta": {
-      "cobalt": { "role": "primary", "displayName": "Bleu Cobalt du bandeau", "canonical": "#2348d6", "tonalRamp": ["#0d1a52", "#14267a", "#1a37a8", "#2348d6", "#5070e3", "#8299ec", "#b8c6f5", "#e6ecfd"] },
-      "label": { "role": "secondary", "displayName": "Jaune Étiquette", "canonical": "#ffd23f", "tonalRamp": ["#4d3b00", "#7a5e00", "#b38a00", "#f5c400", "#ffd23f", "#ffe07a", "#ffedb3", "#fff8e0"] },
-      "label-deep": { "role": "secondary", "displayName": "Jaune Étiquette Appuyé", "canonical": "#f5c400", "tonalRamp": ["#4d3b00", "#7a5e00", "#b38a00", "#f5c400", "#ffd23f", "#ffe07a", "#ffedb3", "#fff8e0"] },
-      "ink": { "role": "neutral", "displayName": "Encre", "canonical": "#16130f", "tonalRamp": ["#16130f", "#2e2a24", "#57524a", "#7d776d", "#a39d93", "#c9c5bd", "#e6e4df", "#f7f6f3"] },
-      "board": { "role": "neutral", "displayName": "Carton", "canonical": "#ffffff", "tonalRamp": ["#16130f", "#2e2a24", "#57524a", "#7d776d", "#a39d93", "#c9c5bd", "#f2f1ed", "#ffffff"] },
-      "board-sunk": { "role": "neutral", "displayName": "Carton Creusé", "canonical": "#f2f1ed", "tonalRamp": ["#16130f", "#2e2a24", "#57524a", "#7d776d", "#a39d93", "#c9c5bd", "#f2f1ed", "#ffffff"] },
-      "muted": { "role": "neutral", "displayName": "Encre Délavée", "canonical": "#57524a", "tonalRamp": ["#16130f", "#2e2a24", "#57524a", "#7d776d", "#a39d93", "#c9c5bd", "#e6e4df", "#f7f6f3"] },
-      "line": { "role": "neutral", "displayName": "Trait de Découpe", "canonical": "rgba(22, 19, 15, 0.16)", "tonalRamp": ["rgba(22,19,15,0.9)", "rgba(22,19,15,0.7)", "rgba(22,19,15,0.5)", "rgba(22,19,15,0.35)", "rgba(22,19,15,0.25)", "rgba(22,19,15,0.16)", "rgba(22,19,15,0.08)", "rgba(22,19,15,0.04)"] },
-      "danger": { "role": "neutral", "displayName": "Rouge Erreur", "canonical": "#b42318", "tonalRamp": ["#3d0b07", "#661209", "#8f1a10", "#b42318", "#d6503f", "#e88577", "#f4bbb3", "#fdecea"] }
+      "cobalt": {
+        "role": "primary",
+        "displayName": "Bleu Cobalt du bandeau",
+        "canonical": "#2348d6",
+        "tonalRamp": [
+          "#0d1a52",
+          "#14267a",
+          "#1a37a8",
+          "#2348d6",
+          "#5070e3",
+          "#8299ec",
+          "#b8c6f5",
+          "#e6ecfd"
+        ]
+      },
+      "label": {
+        "role": "secondary",
+        "displayName": "Jaune Étiquette",
+        "canonical": "#ffd23f",
+        "tonalRamp": [
+          "#4d3b00",
+          "#7a5e00",
+          "#b38a00",
+          "#f5c400",
+          "#ffd23f",
+          "#ffe07a",
+          "#ffedb3",
+          "#fff8e0"
+        ]
+      },
+      "label-deep": {
+        "role": "secondary",
+        "displayName": "Jaune Étiquette Appuyé",
+        "canonical": "#f5c400",
+        "tonalRamp": [
+          "#4d3b00",
+          "#7a5e00",
+          "#b38a00",
+          "#f5c400",
+          "#ffd23f",
+          "#ffe07a",
+          "#ffedb3",
+          "#fff8e0"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Encre",
+        "canonical": "#16130f",
+        "tonalRamp": [
+          "#16130f",
+          "#2e2a24",
+          "#57524a",
+          "#7d776d",
+          "#a39d93",
+          "#c9c5bd",
+          "#e6e4df",
+          "#f7f6f3"
+        ]
+      },
+      "board": {
+        "role": "neutral",
+        "displayName": "Carton",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#16130f",
+          "#2e2a24",
+          "#57524a",
+          "#7d776d",
+          "#a39d93",
+          "#c9c5bd",
+          "#f2f1ed",
+          "#ffffff"
+        ]
+      },
+      "board-sunk": {
+        "role": "neutral",
+        "displayName": "Carton Creusé",
+        "canonical": "#f2f1ed",
+        "tonalRamp": [
+          "#16130f",
+          "#2e2a24",
+          "#57524a",
+          "#7d776d",
+          "#a39d93",
+          "#c9c5bd",
+          "#f2f1ed",
+          "#ffffff"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Encre Délavée",
+        "canonical": "#57524a",
+        "tonalRamp": [
+          "#16130f",
+          "#2e2a24",
+          "#57524a",
+          "#7d776d",
+          "#a39d93",
+          "#c9c5bd",
+          "#e6e4df",
+          "#f7f6f3"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Trait de Découpe",
+        "canonical": "rgba(22, 19, 15, 0.16)",
+        "tonalRamp": [
+          "rgba(22,19,15,0.9)",
+          "rgba(22,19,15,0.7)",
+          "rgba(22,19,15,0.5)",
+          "rgba(22,19,15,0.35)",
+          "rgba(22,19,15,0.25)",
+          "rgba(22,19,15,0.16)",
+          "rgba(22,19,15,0.08)",
+          "rgba(22,19,15,0.04)"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Rouge Erreur",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#3d0b07",
+          "#661209",
+          "#8f1a10",
+          "#b42318",
+          "#d6503f",
+          "#e88577",
+          "#f4bbb3",
+          "#fdecea"
+        ]
+      },
+      "danger-tint": {
+        "role": "neutral",
+        "displayName": "Rose Erreur",
+        "canonical": "#fdecea",
+        "tonalRamp": [
+          "#3d0b07",
+          "#661209",
+          "#8f1a10",
+          "#b42318",
+          "#d6503f",
+          "#e88577",
+          "#f4bbb3",
+          "#fdecea"
+        ]
+      },
+      "erase": {
+        "role": "data",
+        "displayName": "Effacé wplace",
+        "canonical": "#deface",
+        "tonalRamp": [
+          "#1f2a17",
+          "#3a4d2c",
+          "#5c7a45",
+          "#86a866",
+          "#b4d58f",
+          "#deface",
+          "#ecfcdf",
+          "#f8fef3"
+        ]
+      }
     },
     "typographyMeta": {
-      "figure": { "displayName": "Figure", "purpose": "Compteur posés / total du bloc d'avancement, seul grand texte du système." },
-      "title": { "displayName": "Title", "purpose": "Nom de la fenêtre dans le bandeau cobalt." },
-      "body": { "displayName": "Body", "purpose": "Corps de texte par défaut des fenêtres, chiffres tabulaires." },
-      "label": { "displayName": "Label", "purpose": "Boutons, champs, libellé de l'interrupteur, titres de section repliable." },
-      "note": { "displayName": "Note", "purpose": "Étiquettes des pots, ligne d'état, ligne de compte, notes secondaires." }
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Compteur posés / total du bloc d'avancement, seul texte du système qui n'est pas à 13px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Nom de la fenêtre dans le bandeau cobalt et titres h1, en capitales espacées (0.08em)."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Titres h2 et titres des sections repliables, en capitales espacées (0.06em)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Corps de texte par défaut des fenêtres, ligne d'état, ligne méta, étiquettes des pots ; chiffres tabulaires."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Boutons, champs, libellé de l'interrupteur."
+      },
+      "ascii-logo": {
+        "displayName": "Logo ASCII",
+        "purpose": "Exception unique : l'art ASCII du logo dans la fenêtre Crédits, en chasse fixe."
+      }
     },
     "shadows": [
-      { "name": "window-lift", "value": "0 12px 28px rgba(22, 19, 15, 0.22), 0 2px 6px rgba(22, 19, 15, 0.12)", "purpose": "Seule élévation du système : décolle chaque fenêtre de la carte." },
-      { "name": "pot-paint-surface", "value": "inset 0 2px 0 rgba(22, 19, 15, 0.22), inset 0 0 0 1px rgba(22, 19, 15, 0.14)", "purpose": "Dessine la surface de la peinture dans un pot ; détail de dessin, pas une élévation." }
+      {
+        "name": "window-lift",
+        "value": "0 12px 28px rgba(22, 19, 15, 0.22), 0 2px 6px rgba(22, 19, 15, 0.12)",
+        "purpose": "Seule élévation du système : décolle chaque fenêtre de la carte."
+      },
+      {
+        "name": "pot-paint-surface",
+        "value": "inset 0 2px 0 rgba(22, 19, 15, 0.22), inset 0 0 0 1px rgba(22, 19, 15, 0.14)",
+        "purpose": "Dessine la surface de la peinture dans un pot ; détail de dessin, pas une élévation."
+      }
     ],
     "motion": [
-      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Courbe de sortie de toutes les transitions de forme : repli, chevrons, interrupteur, barre, peinture des pots." },
-      { "name": "fold", "value": "300ms", "purpose": "Repli et dépli du contenu d'une fenêtre." },
-      { "name": "fill", "value": "600ms", "purpose": "Barre d'avancement et niveau de peinture des pots." },
-      { "name": "toggle", "value": "200ms", "purpose": "Interrupteur, rotation des chevrons." },
-      { "name": "hover", "value": "150ms ease", "purpose": "Changement de fond au survol des boutons et des cartes." },
-      { "name": "press", "value": "translateY(1px), 100ms ease", "purpose": "Enfoncement d'un bouton à l'appui." }
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Courbe de sortie de toutes les transitions de forme : repli, chevrons, interrupteur, barre, peinture des pots."
+      },
+      {
+        "name": "fold",
+        "value": "300ms",
+        "purpose": "Repli et dépli du contenu d'une fenêtre."
+      },
+      {
+        "name": "fill",
+        "value": "600ms",
+        "purpose": "Barre d'avancement et niveau de peinture des pots."
+      },
+      {
+        "name": "toggle",
+        "value": "200ms",
+        "purpose": "Interrupteur, rotation des chevrons."
+      },
+      {
+        "name": "hover",
+        "value": "150ms ease",
+        "purpose": "Changement de fond au survol des boutons et des cartes."
+      },
+      {
+        "name": "press",
+        "value": "translateY(1px), 100ms ease",
+        "purpose": "Enfoncement d'un bouton à l'appui."
+      }
     ],
     "breakpoints": []
   },
@@ -53,6 +260,14 @@
       "css": ".ds-btn-primary { min-height: 30px; padding: 4px 10px; background: #ffd23f; color: #16130f; border: 2px solid #16130f; border-radius: 4px; font: 600 13px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background-color 0.15s ease, transform 0.1s ease; } .ds-btn-primary:hover { background: #f5c400; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid #2348d6; outline-offset: 2px; }"
     },
     {
+      "name": "Bouton de suppression",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Bouton qui retire quelque chose : contour et texte rouges, survol rose. Jamais rempli.",
+      "html": "<button class=\"ds-btn-danger\">Retirer</button>",
+      "css": ".ds-btn-danger { min-height: 30px; padding: 4px 10px; border-radius: 4px; font: 600 13px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background-color 0.15s ease, transform 0.1s ease; background: #ffffff; color: #b42318; border: 2px solid #b42318; } .ds-btn-danger:hover { background: #fdecea; } .ds-btn-danger:active { transform: translateY(1px); } .ds-btn-danger:focus-visible { outline: 2px solid #2348d6; outline-offset: 2px; } .ds-btn-danger:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }"
+    },
+    {
       "name": "Champ de coordonnée",
       "kind": "input",
       "refersTo": "input",
@@ -64,9 +279,9 @@
       "name": "Bandeau de fenêtre",
       "kind": "nav",
       "refersTo": "window-band",
-      "description": "Bandeau cobalt : repli, nom de la fenêtre, interrupteur Calque, recentrage. Sert de poignée de déplacement.",
-      "html": "<div class=\"ds-band\"><button class=\"ds-band-icon\" aria-label=\"Réduire\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6l4 4 4-4\"/></svg></button><span class=\"ds-band-title\">Calquyt</span><button class=\"ds-switch\" role=\"switch\" aria-checked=\"true\"><span class=\"ds-switch-label\">Calque</span><span class=\"ds-switch-track\"><span class=\"ds-switch-thumb\"></span></span></button><button class=\"ds-band-icon\" aria-label=\"Replacer la fenêtre\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2v3M8 11v3M2 8h3M11 8h3\"/><circle cx=\"8\" cy=\"8\" r=\"2.5\"/></svg></button></div>",
-      "css": ".ds-band { display: flex; align-items: center; gap: 6px; width: 340px; min-height: 40px; padding: 6px 8px; background: #2348d6; color: #ffffff; border: 2px solid #16130f; border-radius: 5px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: grab; } .ds-band-title { flex: 1; font-size: 15px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-band-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: transparent; color: #ffffff; border: 2px solid transparent; border-radius: 4px; cursor: pointer; } .ds-band-icon:hover, .ds-switch:hover { background: rgba(255,255,255,0.16); } .ds-band-icon:focus-visible, .ds-switch:focus-visible { outline: 2px solid #ffd23f; outline-offset: 0; } .ds-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 6px 0 8px; background: transparent; color: #ffffff; border: 2px solid transparent; border-radius: 4px; font: 600 13px system-ui, sans-serif; cursor: pointer; } .ds-switch-track { position: relative; display: block; width: 36px; height: 20px; background: #ffffff; border: 2px solid #16130f; border-radius: 10px; transition: background-color 0.2s ease; } .ds-switch-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: #16130f; border-radius: 50%; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); } .ds-switch[aria-checked=\"true\"] .ds-switch-track { background: #ffd23f; } .ds-switch[aria-checked=\"true\"] .ds-switch-thumb { transform: translateX(16px); }"
+      "description": "Bandeau cobalt : repli, nom de la fenêtre en capitales espacées, pourcentage en jaune quand la fenêtre est repliée, interrupteur Calque, recentrage. Sert de poignée de déplacement.",
+      "html": "<div class=\"ds-band\"><button class=\"ds-band-icon\" aria-label=\"Réduire\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6l4 4 4-4\"/></svg></button><span class=\"ds-band-name\"><span class=\"ds-band-title\">Calquyt</span><span class=\"ds-band-percent\">72 %</span></span><button class=\"ds-switch\" role=\"switch\" aria-checked=\"true\"><span class=\"ds-switch-label\">Calque</span><span class=\"ds-switch-track\"><span class=\"ds-switch-thumb\"></span></span></button><button class=\"ds-band-icon\" aria-label=\"Replacer la fenêtre\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2v3M8 11v3M2 8h3M11 8h3\"/><circle cx=\"8\" cy=\"8\" r=\"2.5\"/></svg></button></div>",
+      "css": ".ds-band { display: flex; align-items: center; gap: 6px; width: 340px; min-height: 40px; padding: 6px 8px; background: #2348d6; color: #ffffff; border: 2px solid #16130f; border-radius: 5px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: grab; } .ds-band-name { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; } .ds-band-title { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-band-percent { font-weight: 800; color: #ffd23f; } .ds-band-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: transparent; color: #ffffff; border: 2px solid transparent; border-radius: 4px; cursor: pointer; } .ds-band-icon:hover, .ds-switch:hover { background: rgba(255,255,255,0.16); } .ds-band-icon:focus-visible, .ds-switch:focus-visible { outline: 2px solid #ffd23f; outline-offset: 0; } .ds-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 6px 0 8px; background: transparent; color: #ffffff; border: 2px solid transparent; border-radius: 4px; font: 600 13px system-ui, sans-serif; cursor: pointer; } .ds-switch-track { position: relative; display: block; width: 36px; height: 20px; background: #ffffff; border: 2px solid #16130f; border-radius: 10px; transition: background-color 0.2s ease; } .ds-switch-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: #16130f; border-radius: 50%; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); } .ds-switch[aria-checked=\"true\"] .ds-switch-track { background: #ffd23f; } .ds-switch[aria-checked=\"true\"] .ds-switch-thumb { transform: translateX(16px); }"
     },
     {
       "name": "Bloc d'avancement",
@@ -74,66 +289,103 @@
       "refersTo": "progress-bar",
       "description": "Compteur tabulaire, pourcentage cobalt, barre hachurée dessinée au trait, ligne méta.",
       "html": "<div class=\"ds-progress\"><div class=\"ds-progress-figures\"><span class=\"ds-progress-count\">7 412 / 10 240</span><span class=\"ds-progress-percent\">72 %</span></div><div class=\"ds-progress-bar\"><span class=\"ds-progress-fill\" style=\"width:72%\"></span></div><div class=\"ds-progress-meta\"><span>2 828 pixels à poser</span><span>Charges <b>18/30 · 04:12</b></span></div></div>",
-      "css": ".ds-progress { width: 316px; padding-bottom: 12px; border-bottom: 2px dashed rgba(22,19,15,0.16); color: #16130f; font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; } .ds-progress-figures { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .ds-progress-count { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; } .ds-progress-percent { font-weight: 700; color: #2348d6; } .ds-progress-bar { height: 14px; margin-top: 8px; overflow: hidden; border: 2px solid #16130f; border-radius: 3px; background: repeating-linear-gradient(-45deg, #ffffff 0 4px, #f2f1ed 4px 8px); } .ds-progress-fill { display: block; height: 100%; background: #2348d6; transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); } .ds-progress-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 13px; color: #57524a; } .ds-progress-meta b { color: #16130f; }"
+      "css": ".ds-progress { width: 316px; padding-bottom: 12px; border-bottom: 2px dashed rgba(22,19,15,0.16); color: #16130f; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; } .ds-progress-figures { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .ds-progress-count { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; } .ds-progress-percent { font-weight: 800; color: #2348d6; } .ds-progress-bar { height: 14px; margin-top: 8px; overflow: hidden; border: 2px solid #16130f; border-radius: 3px; background: repeating-linear-gradient(-45deg, #ffffff 0 4px, #f2f1ed 4px 8px); } .ds-progress-fill { display: block; height: 100%; background: #2348d6; transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); } .ds-progress-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 13px; color: #57524a; } .ds-progress-meta b { color: #16130f; }"
     },
     {
       "name": "Pot de peinture",
       "kind": "custom",
       "refersTo": "paint-pot",
-      "description": "Composant signature : un pot par couleur du template, peinture à hauteur de la part restante ; pot fini barré.",
-      "html": "<ul class=\"ds-pots\"><li class=\"ds-pot\" style=\"--lvl:0.8;--clr:rgb(96 0 24)\"><span class=\"ds-pot-jar\"><span class=\"ds-pot-paint\"></span></span><span class=\"ds-pot-id\">#24</span><span class=\"ds-pot-left\">1 204</span></li><li class=\"ds-pot\" style=\"--lvl:0.3;--clr:rgb(40 120 160)\"><span class=\"ds-pot-jar\"><span class=\"ds-pot-paint\"></span></span><span class=\"ds-pot-id\">#19</span><span class=\"ds-pot-left\">406</span></li><li class=\"ds-pot ds-pot-done\" style=\"--lvl:0\"><span class=\"ds-pot-jar\"><span class=\"ds-pot-paint\"></span></span><span class=\"ds-pot-id\">#03</span><span class=\"ds-pot-left\">fini</span></li></ul>",
-      "css": ".ds-pots { display: grid; grid-template-columns: repeat(3, 56px); gap: 12px 8px; margin: 0; padding: 14px 2px 4px; list-style: none; font: 12px/1.25 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; color: #16130f; } .ds-pot { display: flex; flex-direction: column; align-items: center; text-align: center; } .ds-pot-jar { position: relative; display: block; width: 100%; height: 44px; margin-top: 8px; background: #ffffff; border: 2px solid #16130f; border-radius: 3px 3px 8px 8px; } .ds-pot-jar::before { content: ''; position: absolute; top: -9px; left: 18%; right: 18%; height: 7px; background: #16130f; border-radius: 2px 2px 0 0; } .ds-pot-paint { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--lvl, 0) * 100%); background: var(--clr); border-radius: 0 0 6px 6px; box-shadow: inset 0 2px 0 rgba(22,19,15,0.22), inset 0 0 0 1px rgba(22,19,15,0.14); transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1); } .ds-pot:not(.ds-pot-done) .ds-pot-paint { min-height: 4px; } .ds-pot-id { margin-top: 4px; font-weight: 800; } .ds-pot-left { color: #57524a; } .ds-pot-done .ds-pot-jar { background: #f2f1ed; border-color: rgba(22,19,15,0.45); } .ds-pot-done .ds-pot-jar::before { background: rgba(22,19,15,0.45); } .ds-pot-done .ds-pot-id { color: #57524a; text-decoration: line-through; }"
+      "description": "Composant signature : un pot par couleur du template, peinture à hauteur de la part restante ; pot à effacer hachuré en #deface ; pot fini barré. Rayons propres au pot : base 8px, couvercle 2px, peinture 6px.",
+      "html": "<ul class=\"ds-pots\"><li class=\"ds-pot\" style=\"--lvl:0.8;--clr:rgb(96 0 24)\"><span class=\"ds-pot-jar\"><span class=\"ds-pot-paint\"></span></span><span class=\"ds-pot-id\">#24</span><span class=\"ds-pot-left\">1 204</span></li><li class=\"ds-pot\" style=\"--lvl:0.3;--clr:rgb(40 120 160)\"><span class=\"ds-pot-jar\"><span class=\"ds-pot-paint\"></span></span><span class=\"ds-pot-id\">#19</span><span class=\"ds-pot-left\">406</span></li><li class=\"ds-pot ds-pot-erase\" style=\"--lvl:0.2\"><span class=\"ds-pot-jar\"><span class=\"ds-pot-paint\"></span></span><span class=\"ds-pot-id\">Eff.</span><span class=\"ds-pot-left\">58</span></li><li class=\"ds-pot ds-pot-done\" style=\"--lvl:0\"><span class=\"ds-pot-jar\"><span class=\"ds-pot-paint\"></span></span><span class=\"ds-pot-id\">#03</span><span class=\"ds-pot-left\">fini</span></li></ul>",
+      "css": ".ds-pots { display: grid; grid-template-columns: repeat(4, 56px); gap: 12px 8px; margin: 0; padding: 14px 2px 4px; list-style: none; font: 13px/1.25 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; color: #16130f; } .ds-pot { display: flex; flex-direction: column; align-items: center; text-align: center; } .ds-pot-jar { position: relative; display: block; width: 100%; height: 44px; margin-top: 8px; background: #ffffff; border: 2px solid #16130f; border-radius: 3px 3px 8px 8px; } .ds-pot-jar::before { content: ''; position: absolute; top: -9px; left: 18%; right: 18%; height: 7px; background: #16130f; border-radius: 2px 2px 0 0; } .ds-pot-paint { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--lvl, 0) * 100%); background: var(--clr); border-radius: 0 0 6px 6px; box-shadow: inset 0 2px 0 rgba(22,19,15,0.22), inset 0 0 0 1px rgba(22,19,15,0.14); transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1); } .ds-pot:not(.ds-pot-done) .ds-pot-paint { min-height: 4px; } .ds-pot-id { margin-top: 4px; font-weight: 800; } .ds-pot-left { color: #57524a; } .ds-pot-done .ds-pot-jar { background: #f2f1ed; border-color: rgba(22,19,15,0.45); } .ds-pot-done .ds-pot-jar::before { background: rgba(22,19,15,0.45); } .ds-pot-done .ds-pot-id { color: #57524a; text-decoration: line-through; } .ds-pot-erase .ds-pot-paint { background: repeating-linear-gradient(45deg, #deface 0 3px, #ffffff 3px 6px); }"
     },
     {
       "name": "Section repliable",
       "kind": "custom",
       "refersTo": "window-content",
       "description": "Details séparé par un trait de découpe, chevron dessiné au trait qui pivote à l'ouverture.",
-      "html": "<details class=\"ds-section\"><summary>Nouveau template</summary><p>Coordonnées et image du template.</p></details>",
-      "css": ".ds-section { width: 316px; margin-top: 12px; padding-top: 10px; border-top: 2px dashed rgba(22,19,15,0.16); color: #16130f; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-section > summary { display: flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer; list-style: none; } .ds-section > summary::-webkit-details-marker { display: none; } .ds-section > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); } .ds-section[open] > summary::before { transform: rotate(45deg); } .ds-section > summary:focus-visible { outline: 2px solid #2348d6; outline-offset: 2px; } .ds-section p { margin: 8px 0 0; color: #57524a; }"
+      "html": "<details class=\"ds-section\" open><summary>Calque</summary><p>Choix du template, pivot, verrou.</p></details>",
+      "css": ".ds-section { width: 316px; margin-top: 12px; padding-top: 10px; border-top: 2px dashed rgba(22,19,15,0.16); color: #16130f; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-section > summary { display: flex; align-items: center; gap: 6px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; list-style: none; } .ds-section > summary::-webkit-details-marker { display: none; } .ds-section > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); } .ds-section[open] > summary::before { transform: rotate(45deg); } .ds-section > summary:focus-visible { outline: 2px solid #2348d6; outline-offset: 2px; } .ds-section p { margin: 8px 0 0; color: #57524a; }"
     },
     {
       "name": "Ligne d'état",
       "kind": "custom",
       "refersTo": "status-line",
-      "description": "Zone en lecture seule où Calquyt confirme ou signale une erreur.",
-      "html": "<textarea class=\"ds-status\" rows=\"2\" readonly>Template créé en 1043, 722, 120, 455. Parcours-le sur la carte pour compter les pixels.</textarea>",
-      "css": ".ds-status { width: 316px; padding: 6px 8px; background: #f2f1ed; color: #16130f; border: 0; border-radius: 4px; font: 12px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; resize: none; } .ds-status:focus-visible { outline: 2px solid #2348d6; outline-offset: 2px; }"
+      "description": "Paragraphe d'état, visible seulement quand un message est frais ; une erreur reste, en rouge sur rose.",
+      "html": "<p class=\"ds-status\" role=\"status\">Calque déplacé en 1043, 722, 120, 455.</p><p class=\"ds-status ds-status-error\" role=\"status\">Erreur : pivot incomplet, clique un pixel sur la carte.</p>",
+      "css": ".ds-status { width: 316px; margin: 0 0 10px; padding: 6px 8px; background: #f2f1ed; color: #16130f; border-radius: 4px; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; } .ds-status:empty { display: none; } .ds-status-error { background: #fdecea; color: #b42318; font-weight: 600; }"
+    },
+    {
+      "name": "Verrou du calque et panneau de déplacement",
+      "kind": "custom",
+      "refersTo": "button-lock-unlocked",
+      "description": "Verrou à bascule : cobalt plein quand le calque est déverrouillé ; le panneau pointillé cobalt et sa croix de flèches n'apparaissent qu'alors.",
+      "html": "<div class=\"ds-calque\"><div class=\"ds-calque-actions\"><button class=\"ds-lock\" aria-pressed=\"false\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"7\" width=\"10\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 7V5a2.5 2.5 0 0 1 4.8-1\"/></svg><span>Déverrouillé</span></button><button class=\"ds-btn-danger\">Retirer</button></div><div class=\"ds-move\"><div class=\"ds-nudge\" role=\"group\" aria-label=\"Décaler le calque d'un pixel\"><button class=\"ds-nudge-btn ds-up\" aria-label=\"Haut\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 13V3M4 7l4-4 4 4\"/></svg></button><button class=\"ds-nudge-btn ds-left\" aria-label=\"Gauche\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 8H3M7 4L3 8l4 4\"/></svg></button><button class=\"ds-nudge-btn ds-down\" aria-label=\"Bas\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 3v10M4 9l4 4 4-4\"/></svg></button><button class=\"ds-nudge-btn ds-right\" aria-label=\"Droite\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 8h10M9 4l4 4-4 4\"/></svg></button></div><p class=\"ds-hint\">Clique un pixel de la carte : le coin haut-gauche s'y pose. Ajuste aux flèches.</p></div></div>",
+      "css": ".ds-calque { width: 316px; color: #16130f; font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-calque-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .ds-lock, .ds-btn-danger, .ds-nudge-btn { min-height: 30px; padding: 4px 10px; border-radius: 4px; font: 600 13px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background-color 0.15s ease, transform 0.1s ease; background: #ffffff; color: #16130f; border: 2px solid #16130f; } .ds-lock { display: inline-flex; align-items: center; gap: 6px; } .ds-lock:hover, .ds-nudge-btn:hover { background: #f2f1ed; } .ds-lock[aria-pressed=\"false\"] { background: #2348d6; color: #ffffff; } .ds-btn-danger { color: #b42318; border-color: #b42318; } .ds-btn-danger:hover { background: #fdecea; } .ds-lock:active, .ds-btn-danger:active, .ds-nudge-btn:active { transform: translateY(1px); } .ds-lock:focus-visible, .ds-btn-danger:focus-visible, .ds-nudge-btn:focus-visible { outline: 2px solid #2348d6; outline-offset: 2px; } .ds-move { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px; border: 2px dashed #2348d6; border-radius: 4px; } .ds-nudge { display: grid; flex: none; grid-template-areas: '. up .' 'left down right'; gap: 4px; } .ds-nudge-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; } .ds-up { grid-area: up; } .ds-left { grid-area: left; } .ds-down { grid-area: down; } .ds-right { grid-area: right; } .ds-hint { margin: 0; color: #57524a; }"
     }
   ],
   "narrative": {
     "northStar": "La boîte de peinture au numéro",
-    "overview": "Chaque fenêtre Calquyt est un couvercle de boîte de peinture au numéro posé sur la carte : un carton blanc, cerné d'un trait d'encre de 2px, coiffé d'un bandeau cobalt qui porte le nom de la fenêtre et ses commandes. À l'intérieur, l'information se lit comme une notice de kit : un grand compteur en chiffres tabulaires, une barre d'avancement dessinée au trait, puis une rangée de pots numérotés dont la peinture baisse à mesure que le template se remplit. Les couleurs du template sont les seules couleurs vives autorisées en dehors des trois teintes du système ; elles vivent dans les pots, pas dans l'interface.\n\nLa densité est celle d'un outil qu'on consulte d'un coup d'œil pendant qu'on peint : 340px de large, 14px de corps de texte, des espacements serrés sur une grille de 4px. La hiérarchie se fait par la graisse et non par la taille : quelques tailles seulement, toutes proches, et le poids (400 à 800) fait le travail. Les traits pointillés jouent le rôle de lignes de découpe entre les zones.\n\nLe système refuse explicitement le verre sombre arrondi que portent les autres scripts wplace (et l'ancien habillage marine et monospace de Blue Marble) : ici la fenêtre est claire, plate, cernée, et se détache de la carte par son contour plus que par son ombre.",
+    "overview": "Chaque fenêtre Calquyt est un couvercle de boîte de peinture au numéro posé sur la carte : un carton blanc, cerné d'un trait d'encre de 2px, coiffé d'un bandeau cobalt qui porte le nom de la fenêtre en capitales espacées et ses commandes. À l'intérieur, l'information se lit comme une notice de kit : un grand compteur en chiffres tabulaires, une barre d'avancement dessinée au trait, puis une rangée de pots numérotés dont la peinture baisse à mesure que le template se remplit. Les couleurs du template sont les seules couleurs vives autorisées en dehors des teintes du système ; elles vivent dans les pots, pas dans l'interface.\n\nLa densité est celle d'un outil qu'on consulte d'un coup d'œil pendant qu'on peint : 340px de large, une seule taille de travail (13px) pour tout le texte, des espacements serrés de 4 à 12px. La hiérarchie se fait par la graisse et par la capitale espacée, jamais par la taille : seul le compteur d'avancement sort du rang. Les traits pointillés jouent le rôle de lignes de découpe entre les zones.\n\nLe système refuse explicitement le verre sombre arrondi que portent les autres scripts wplace (et l'ancien habillage marine et monospace de Blue Marble) : ici la fenêtre est claire, plate, cernée, et se détache de la carte par son contour plus que par son ombre.",
     "keyCharacteristics": [
       "Carton blanc, contour d'encre de 2px sur tout ce qui se touche (fenêtre, boutons, champs, pots, barre).",
-      "Un seul bandeau cobalt par fenêtre, qui sert aussi de poignée de déplacement.",
+      "Un seul bandeau cobalt par fenêtre, qui sert aussi de poignée de déplacement ; repliée, la fenêtre y garde son pourcentage en jaune.",
       "Jaune étiquette réservé à l'action principale d'une fenêtre et à l'état actif de l'interrupteur Calque.",
-      "Chiffres tabulaires partout ; la hiérarchie se fait par la graisse.",
+      "Une seule taille de texte, 13px ; la hiérarchie se fait par la graisse et la capitale espacée.",
       "Pots de peinture numérotés comme signature : le niveau de peinture est la part de la couleur qui reste à poser.",
       "Lignes de découpe en pointillés de 2px entre les sections."
     ],
     "rules": [
-      { "name": "The Template Colors Only Rule", "body": "En dehors de l'encre, du carton, du cobalt et du jaune, les seules couleurs à l'écran sont celles de la palette wplace utilisées par le template, et elles n'apparaissent que dans la peinture des pots et les pastilles de couleur. Une nouvelle surface n'introduit pas de couleur décorative.", "section": "colors" },
-      { "name": "The One Yellow Rule", "body": "Une fenêtre a au plus un bouton jaune visible à la fois dans une même zone : c'est l'action que le peintre fait le plus. Le pied de la fenêtre principale n'en a qu'un (Templates).", "section": "colors" },
-      { "name": "The Weight Not Size Rule", "body": "Pour monter d'un cran dans la hiérarchie, on augmente la graisse avant la taille. Les tailles restent entre 12 et 15px, sauf le compteur d'avancement à 22px.", "section": "typography" },
-      { "name": "The Tabular Figures Rule", "body": "Tout nombre affiché (compteurs, restes, minuteur de charges, coordonnées) utilise les chiffres tabulaires, pour que les valeurs ne dansent pas quand elles changent pendant qu'on peint.", "section": "typography" },
-      { "name": "The One Lift Rule", "body": "Seule la fenêtre flotte. Boutons, cartes, pots et champs restent posés sur le carton : leur relief vient du contour d'encre, pas d'une ombre.", "section": "elevation" }
+      {
+        "name": "The Template Colors Only Rule",
+        "body": "En dehors de l'encre, du carton, du cobalt, du jaune et du rouge d'erreur, les seules couleurs à l'écran sont celles de la palette wplace utilisées par le template (y compris l'Effacé), et elles n'apparaissent que dans la peinture des pots et les pastilles de couleur. Une nouvelle surface n'introduit pas de couleur décorative.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Yellow Rule",
+        "body": "Une fenêtre a au plus un bouton jaune visible à la fois dans une même zone : c'est l'action que le peintre fait le plus. Le pied de la fenêtre principale n'en a qu'un (Templates).",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Loss Rule",
+        "body": "Le rouge ne sert qu'à deux choses : dire qu'une action a échoué, et signaler un bouton qui retire quelque chose. Il ne décore rien et ne remplit jamais un bouton : le bouton de suppression reste en contour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight Not Size Rule",
+        "body": "Tout le texte est à 13px. Pour monter d'un cran dans la hiérarchie, on monte la graisse (400, 600, 700, 800) puis on passe en capitales espacées pour un titre ; on ne change pas la taille. Seul le compteur d'avancement, à 22px, sort de cette règle.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Tout nombre affiché (compteurs, restes, minuteur de charges, coordonnées, pourcentages) utilise les chiffres tabulaires, pour que les valeurs ne dansent pas quand elles changent pendant qu'on peint.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "Seule la fenêtre flotte. Boutons, cartes, pots et champs restent posés sur le carton : leur relief vient du contour d'encre, pas d'une ombre.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "**Do** cerner d'un trait d'encre de 2px (`#16130f`) tout élément interactif ou porteur de donnée : fenêtre, bouton, champ, pot, barre, carte.",
-      "**Do** donner à chaque nouvelle fenêtre son bandeau cobalt avec le nom et les commandes, et faire du bandeau la poignée de déplacement.",
+      "**Do** donner à chaque nouvelle fenêtre son bandeau cobalt avec le nom en capitales espacées et les commandes, et faire du bandeau la poignée de déplacement.",
       "**Do** réserver le Jaune Étiquette à l'action principale d'une fenêtre et à l'état « allumé ».",
-      "**Do** monter dans la hiérarchie par la graisse (600, 700, 800) en restant entre 12 et 15px.",
+      "**Do** écrire tout le texte à 13px et monter dans la hiérarchie par la graisse (600, 700, 800) puis par la capitale espacée.",
       "**Do** afficher tous les nombres en chiffres tabulaires et avec le séparateur de milliers français.",
       "**Do** séparer les zones par un trait pointillé de 2px en Trait de Découpe plutôt que par un fond ou une ombre.",
-      "**Do** donner un anneau de focus visible à tout élément interactif : cobalt sur le carton, jaune dans le bandeau."
+      "**Do** donner un anneau de focus visible à tout élément interactif : cobalt sur le carton, jaune dans le bandeau.",
+      "**Do** n'afficher la ligne d'état que quand elle a quelque chose de frais à dire ; une erreur y reste jusqu'au message suivant."
     ],
     "donts": [
       "**Don't** revenir au verre sombre arrondi des autres scripts wplace, ni à l'habillage marine et monospace de Blue Marble.",
       "**Don't** ajouter de couleur décorative : en dehors des tokens, seules les couleurs de la palette du template ont droit de cité.",
+      "**Don't** utiliser l'Effacé wplace (`#deface`) ailleurs que dans le pot « à effacer » : c'est une donnée du jeu, pas une couleur d'interface.",
       "**Don't** mettre d'ombre à l'intérieur d'une fenêtre ; seule la fenêtre flotte.",
       "**Don't** mettre deux boutons jaunes côte à côte.",
-      "**Don't** utiliser de police d'affichage ni de police à chasse fixe pour l'interface.",
+      "**Don't** introduire une deuxième taille de texte : en dehors du compteur d'avancement, tout est à 13px.",
+      "**Don't** utiliser de police d'affichage ni de police à chasse fixe pour l'interface ; la chasse fixe n'existe que pour le logo ASCII des Crédits.",
+      "**Don't** réutiliser les rayons du pot (`pot-base`, `pot-lid`, `pot-paint`) pour un autre composant.",
       "**Don't** élargir la fenêtre principale au-delà de 340px : la grille des pots et la carte en dépendent."
     ]
   }
