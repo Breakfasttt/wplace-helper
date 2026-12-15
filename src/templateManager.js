@@ -159,7 +159,7 @@ export default class TemplateManager {
    */
   async createJSON() {
     return {
-      "whoami": this.name.replace(' ', ''), // Name of userscript without spaces
+      "whoami": 'BlueMarble', // Template storage format (Blue Marble's), not the script name: Calquyt reads and writes the same format
       "scriptVersion": this.version, // Version of userscript
       "schemaVersion": this.schemaVersion, // Version of JSON schema
       "templates": {} // The templates
@@ -1099,7 +1099,8 @@ export default class TemplateManager {
     consoleDebug(`%c${this.name}%c: Importing %cJSON%c for templates...\nJSON:`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET, json);
 
     // If the passed in JSON is a Calquyt template object...
-    if (json?.whoami == 'BlueMarble') {
+    // 'Calquyt' was written by versions 0.97.x to 1.0.1 (the script name leaked into the format name): still readable
+    if ((json?.whoami == 'BlueMarble') || (json?.whoami == 'Calquyt')) {
       await this.#parseBlueMarble(json); // ...parse the template object as Calquyt
     }
   }
@@ -1136,6 +1137,7 @@ export default class TemplateManager {
 
       // Keeps the stored library: new templates are added to it instead of replacing it
       this.templatesJSON = json;
+      this.templatesJSON.whoami = 'BlueMarble'; // Normalizes the 0.97.x - 1.0.1 'Calquyt' format name on the next save
       this.templatesJSON.templates ??= {};
 
       // One calque at a time: the first enabled template of the library
