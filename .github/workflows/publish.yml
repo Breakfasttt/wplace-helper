@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Full history: the patch number counts commits
 
       - uses: actions/setup-node@v4
         with:
@@ -29,11 +31,15 @@ jobs:
 
       - run: npm ci
 
-      # Tampermonkey only updates when @version goes up: the run number does it on every push
-      - name: Set version to major.minor.run_number
+      # Tampermonkey only updates when @version goes up.
+      # major.minor come from package.json; patch = commits since package.json's version last changed
+      # (the version bump itself publishes x.y.0, every later push adds one).
+      - name: Set version to major.minor.commits-since-bump
         run: |
           base=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
-          npm version --no-git-tag-version "$base.${{ github.run_number }}"
+          bump=$(git log -1 --format=%H -G'"version"' -- package.json)
+          patch=$(git rev-list --count "$bump"..HEAD)
+          npm version --no-git-tag-version --allow-same-version "$base.$patch"
 
       - run: npm run build
 

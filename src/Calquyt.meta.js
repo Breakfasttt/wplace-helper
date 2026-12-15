@@ -2,7 +2,7 @@
 // @name            Calquyt
 // @name:en         Calquyt
 // @namespace       https://github.com/Breakfasttt/
-// @version         0.97.0
+// @version         1.0.0
 // @description     Calque de template pour wplace.live : overlay, pick color du template, pinceau assisté, navigation vers les pixels manquants. Fork de Blue Marble (SwingTheVine).
 // @description:en  Template overlay for wplace.live. Fork of Blue Marble by SwingTheVine.
 // @author          Breakfasttt (fork), SwingTheVine (Blue Marble)

@@ -156,11 +156,7 @@ export default class WindowMain extends Overlay {
       .addUl({'id': 'bm-pots', 'class': 'bm-pots', 'aria-label': 'Couleurs restantes'}).buildElement()
       .addP({'id': 'bm-pots-empty', 'class': 'bm-pots-empty', 'textContent': 'Pose un calque pour voir ici les couleurs à poser.'}).buildElement()
       .addButton({'id': 'bm-pots-show-all', 'class': 'bm-pots-show-all', 'hidden': true}, (instance, button) => {
-        button.onclick = () => {
-          this.#templateManager()?.shouldFilterColor?.clear();
-          this.handleDisplayStatus('Toutes les couleurs sont réaffichées. Elles reviennent quand wplace recharge les tuiles.');
-          this.#renderProgress();
-        };
+        button.onclick = () => this.#toggleAllColors();
       }).buildElement()
 
       // Fresh status or error message (cleared after a while)
@@ -312,6 +308,24 @@ export default class WindowMain extends Overlay {
     } else {
       hiddenColors.set(colorID, true);
       this.handleDisplayStatus(`${name} masqué sur le calque : les autres couleurs restent. Effet au prochain rechargement des tuiles.`);
+    }
+    this.#renderProgress();
+  }
+
+  /** Color IDs of the pots on screen @type {number[]} */
+  #potColorIDs = [];
+
+  /** Hides every pot color on the calque, or shows them all again when they are all hidden. */
+  #toggleAllColors() {
+    const hiddenColors = this.#templateManager()?.shouldFilterColor;
+    if (!hiddenColors || !this.#potColorIDs.length) {return;}
+    const allHidden = this.#potColorIDs.every(colorID => hiddenColors.get(colorID));
+    if (allHidden) {
+      for (const colorID of this.#potColorIDs) {hiddenColors.delete(colorID);}
+      this.handleDisplayStatus('Toutes les couleurs sont réaffichées. Effet au prochain rechargement des tuiles.');
+    } else {
+      for (const colorID of this.#potColorIDs) {hiddenColors.set(colorID, true);}
+      this.handleDisplayStatus('Toutes les couleurs sont masquées : clique un pot pour en réafficher une seule.');
     }
     this.#renderProgress();
   }
@@ -549,12 +563,6 @@ export default class WindowMain extends Overlay {
     if (potsEmpty) {potsEmpty.hidden = hasTemplates;}
 
     const hiddenColors = this.#templateManager()?.shouldFilterColor ?? new Map();
-    const hiddenCount = [...hiddenColors.values()].filter(Boolean).length;
-    const showAll = document.querySelector('#bm-pots-show-all');
-    if (showAll) {
-      showAll.hidden = !hasTemplates || (hiddenCount == 0);
-      showAll.textContent = `Tout réafficher (${hiddenCount} couleur${hiddenCount == 1 ? '' : 's'} masquée${hiddenCount == 1 ? '' : 's'})`;
-    }
 
     const colors = [...totalPerColor]
       .filter(([colorID, total]) => (colorID != 0) && (colorID != -2) && (total > 0))
@@ -617,6 +625,19 @@ export default class WindowMain extends Overlay {
     });
 
     pots.replaceChildren(...potElements);
+
+    // One switch for every pot: hide all while some color shows, show all once every one is hidden
+    this.#potColorIDs = colors.map(({ colorID }) => colorID);
+    const hiddenCount = this.#potColorIDs.filter(colorID => hiddenColors.get(colorID)).length;
+    const allHidden = (this.#potColorIDs.length > 0) && (hiddenCount == this.#potColorIDs.length);
+    const toggleAll = document.querySelector('#bm-pots-show-all');
+    if (toggleAll) {
+      toggleAll.hidden = !hasTemplates || (this.#potColorIDs.length == 0);
+      toggleAll.setAttribute('aria-pressed', String(allHidden));
+      toggleAll.textContent = allHidden
+        ? 'Tout réafficher'
+        : `Tout masquer${hiddenCount ? ` (${hiddenCount} déjà masquée${hiddenCount == 1 ? '' : 's'})` : ''}`;
+    }
   }
 
   /** Handles pasting into the coordinate input boxes in the main Calquyt window.
