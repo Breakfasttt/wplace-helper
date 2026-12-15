@@ -1,6 +1,6 @@
-import ConfettiManager from "./confettiManager";
 import Overlay from "./Overlay";
-import { consoleCSS, getClipboardData } from "./utils";
+import { colorpalette, consoleCSS, getClipboardData, localizeNumber } from "./utils";
+import { icons } from "./icons";
 import WindowCredits from "./WindowCredits";
 import WindowFilter from "./WindowFilter";
 import WindowWizard from "./WindowWizard";
@@ -94,205 +94,481 @@ export default class WindowMain extends Overlay {
     translateY = Math.max(-10, Math.min(window.innerHeight - 35, translateY));
 
     // If the window has NOT been moved, use the default starting location.
-    const startingPosition = !this.settingsManager.getWindowStateVariable('bm', this.WStateVariables.WINDOW_MOVED) ? 'top: 10px; left: unset; right: 75px;' : `top: 0px; left: 0px; transform: translate(${translateX}px, ${translateY}px);`;
+    const startingPosition = !this.settingsManager.getWindowStateVariable('bm', this.WStateVariables.WINDOW_MOVED) ? 'top: 10px; left: 10px; right: unset;' : `top: 0px; left: 0px; transform: translate(${translateX}px, ${translateY}px);`;
 
     // If we don't call this, and the DOM tree loaded AFTER the class, but BEFORE the .buildWindow() call, BM will crash
     this.windowParent = document.body; // The parent of the window DOM tree
 
     // Creates the window
-    this.mainWindow = this.addDiv({'id': this.windowID, 'class': 'bm-window bm-windowed', 'style': `${startingPosition} z-index: ${9000 + drawDepthNew};`, 'data-draw-depth': drawDepthNew}, (instance, div) => {
-      // div.onclick = (event) => {
-      //   if (event.target.closest('button, a, input, select')) {return;} // Exit-early if interactive child was clicked
-      //   div.parentElement.appendChild(div); // When the window is clicked on, bring to top
-      // }
-    }).addDragbar()
-        .addButton({'class': 'bm-button-circle', 'textContent': wStartsExp ? '▼' : '▶', 'aria-label': wStartsExp ? 'Minimize window "Calquyt"' : 'Unminimize window "Calquyt"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
+    this.mainWindow = this.addDiv({'id': this.windowID, 'class': 'bm-window bm-windowed', 'style': `${startingPosition} z-index: ${9000 + drawDepthNew};`, 'data-draw-depth': drawDepthNew}).addDragbar()
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.chevron, 'aria-label': wStartsExp ? 'Réduire la fenêtre Calquyt' : 'Déplier la fenêtre Calquyt', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
           button.onclick = () => instance.handleMinimization(button);
           button.ontouchend = () => {button.click();}; // Needed ONLY to negate weird interaction with dragbar
         }).buildElement()
-        .addDiv(undefined, (instance, div) => {
-          if (!wStartsExp) { // If we start collapsed, add the dragbar header
-            instance.addHeader(1, {'textContent': this.name}).buildElement();
-          }
-        }).buildElement() // Contains the minimized h1 element
-        .addButton({'class': 'bm-button-circle', 'innerHTML': '<svg viewbox="0 0 9 9" style="width:60%; margin:auto;"><path d="M2,4H5V7M0,9L5,4M1,1H8V8" stroke="#fff" fill="none"></svg>'}, (instance, button) => {
+        .addDiv({'class': 'bm-dragbar-title'})
+          .addSpan({'class': 'bm-dragbar-text', 'textContent': this.name}).buildElement()
+          .addSpan({'id': 'bm-band-percent', 'class': 'bm-band-percent', 'title': 'Progression du calque'}).buildElement()
+        .buildElement() // Receives the hidden h1 clone while minimized
+        .addButton({'class': 'bm-switch', 'role': 'switch', 'aria-checked': 'true', 'title': 'Afficher ou masquer le calque sur la carte'}, (instance, button) => {
+          button.innerHTML = '<span class="bm-switch-label">Calque</span><span class="bm-switch-track" aria-hidden="true"><span class="bm-switch-thumb"></span></span>';
+          button.onclick = () => {
+            const shouldBeShown = button.getAttribute('aria-checked') != 'true';
+            instance.apiManager?.templateManager?.setTemplatesShouldBeDrawn(shouldBeShown);
+            button.setAttribute('aria-checked', String(shouldBeShown));
+            instance.handleDisplayStatus(shouldBeShown ? 'Calque affiché.' : 'Calque masqué : la carte est visible telle quelle.');
+          };
+          button.ontouchend = () => {button.click();};
+        }).buildElement()
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.recenter, 'aria-label': 'Replacer la fenêtre à sa position de départ', 'title': 'Replacer la fenêtre'}, (instance, button) => {
           button.onclick = () => {
             const thisWindow = document.querySelector('#' + this.windowID);
             thisWindow.style.top = '10px';
-            thisWindow.style.left = 'unset';
-            thisWindow.style.right = '75px';
+            thisWindow.style.left = '10px';
+            thisWindow.style.right = 'unset';
             thisWindow.style.transform = '';
           };
           button.ontouchend = () => {button.click();};
         }).buildElement()
       .buildElement()
     .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
-      .addDiv({'class': 'bm-container'})
-          .addImg({'class': 'bm-favicon', 'src': 'https://raw.githubusercontent.com/SwingTheVine/Wplace-BlueMarble/main/dist/assets/Favicon.png'}, (instance, img) => {
-            // Adds a birthday hat & confetti to the window if it is Calquyt's birthday
-            const date = new Date();
-            const dayOfTheYear = Math.floor((date.getTime() - new Date(date.getFullYear(), 0, 1)) / (1000 * 60 * 60 * 24)) + 1;
-            if (dayOfTheYear == 204) {
-              img.parentNode.style.position = 'relative';
-              img.parentNode.innerHTML = img.parentNode.innerHTML + `<svg viewBox="0 0 9 7" width="2em" height="2em" style="position: absolute; top: -.75em; left: 3.25ch;"><path d="M0,3L9,0L2,7" fill="#0af"/><path d="M0,3A.4,.4 0 1 1 1,5" fill="#a00"/><path d="M1.5,6A1,1 0 0 1 3,6L2,7" fill="#a0f"/><path d="M4,5A.6,.6 0 1 1 5,4" fill="#0a0"/><path d="M6,3A.8,.8 0 1 1 7,2" fill="#fa0"/><path d="M4.5,1.5A1,1 0 0 1 3,2" fill="#aa0"/></svg>`;
-              img.onload = () => {
-                const confettiManager = new ConfettiManager();
-                confettiManager.createConfetti(document.querySelector(`#${this.windowID}`));
-              };
-            }
-          }).buildElement()
-          .addHeader(1, {'textContent': this.name}).buildElement()
+      .addHeader(1, {'class': 'bm-screenreader', 'textContent': this.name}).buildElement()
+
+      // Progress of every template, across all loaded tiles
+      .addDiv({'class': 'bm-progress'})
+        .addDiv({'class': 'bm-progress-figures'})
+          .addSpan({'id': 'bm-progress-count', 'class': 'bm-progress-count', 'textContent': 'Aucun calque', 'aria-live': 'polite'}).buildElement()
+          .addSpan({'id': 'bm-progress-percent', 'class': 'bm-progress-percent'}).buildElement()
         .buildElement()
-        .addHr().buildElement()
-        .addDiv({'class': 'bm-container'})
-          .addSpan({'id': 'bm-user-droplets', 'textContent': 'Droplets:'}).buildElement()
-          .addBr().buildElement()
-          .addSpan({'id': 'bm-user-nextlevel', 'textContent': 'Next level in...'}).buildElement()
-          .addBr().buildElement()
-          .addSpan({'textContent': 'Charges: '})
-            .addTimer(Date.now(), 1000, {'style': 'font-weight: 700;'}, (instance, timer) => {
+        .addDiv({'class': 'bm-progress-bar', 'aria-hidden': 'true'})
+          .addSpan({'id': 'bm-progress-fill', 'class': 'bm-progress-fill'}).buildElement()
+        .buildElement()
+        .addDiv({'class': 'bm-progress-meta'})
+          .addSpan({'id': 'bm-progress-left', 'aria-live': 'polite'}).buildElement()
+          .addSpan({'class': 'bm-charges', 'textContent': 'Charges '})
+            .addTimer(Date.now(), 1000, {'class': 'bm-charges-timer'}, (instance, timer) => {
               instance.apiManager.chargeRefillTimerID = timer.id; // Store the timer ID in apiManager so we can update the timer automatically
             }).buildElement()
           .buildElement()
         .buildElement()
-        .addHr().buildElement()
-        .addDiv({'class': 'bm-container'})
-          .addDiv({'class': 'bm-container'})
-            .addButton({'class': 'bm-button-circle bm-button-pin', 'style': 'margin-top: 0;', 'innerHTML': '<svg viewBox="0 0 4 6"><path d="M.5,3.4A2,2 0 1 1 3.5,3.4L2,6"/><circle cx="2" cy="2" r=".7" fill="#fff"/></svg>'},
-              (instance, button) => {
-                button.onclick = () => {
-                  const coords = instance.apiManager?.coordsTilePixel; // Retrieves the coords from the API manager
-                  const firstCoord = coords?.[0]; // The first coordinate in the Array
-                  if (
-                    (typeof firstCoord !== 'number' && typeof firstCoord !== 'string') // Triggers if NOT a number or string
-                    || (typeof firstCoord === 'string' && firstCoord.trim() === '') // Triggers if the string is empty
-                    || (!Number.isInteger(Number(firstCoord))) // Triggers if we can't convert the first coordinate to an integer
-                  ) {
-                    instance.handleDisplayError(`Coordinates are malformed! Did you try clicking on the canvas first?\nReceived: (${coords?.[0]}, ${coords?.[1]}, ${coords?.[2]}, ${coords?.[3]})\nTypes: (${typeof coords?.[0]}, ${typeof coords?.[1]}, ${typeof coords?.[2]}, ${typeof coords?.[3]})\nTotal: ${coords?.length}`);
-                    return;
-                  }
-                  instance.updateInnerHTML('bm-input-tx', coords?.[0] ?? '');
-                  instance.updateInnerHTML('bm-input-ty', coords?.[1] ?? '');
-                  instance.updateInnerHTML('bm-input-px', coords?.[2] ?? '');
-                  instance.updateInnerHTML('bm-input-py', coords?.[3] ?? '');
-                }
-              }
-            ).buildElement()
-            .addInput({'type': 'number', 'id': 'bm-input-tx', 'class': 'bm-input-coords', 'placeholder': 'Tl X', 'value': initTemplateCoords?.[0], 'min': 0, 'max': 2047, 'step': 1, 'required': true}, (instance, input) => {
-              input.addEventListener("paste", event => this.#coordinateInputPaste(instance, input, event));
-            }).buildElement()
-            .addInput({'type': 'number', 'id': 'bm-input-ty', 'class': 'bm-input-coords', 'placeholder': 'Tl Y', 'value': initTemplateCoords?.[1], 'min': 0, 'max': 2047, 'step': 1, 'required': true}, (instance, input) => {
-              input.addEventListener("paste", event => this.#coordinateInputPaste(instance, input, event));
-            }).buildElement()
-            .addInput({'type': 'number', 'id': 'bm-input-px', 'class': 'bm-input-coords', 'placeholder': 'Px X', 'value': initTemplateCoords?.[2], 'min': 0, 'max': 999, 'step': 1, 'required': true}, (instance, input) => {
-              input.addEventListener("paste", event => this.#coordinateInputPaste(instance, input, event));
-            }).buildElement()
-            .addInput({'type': 'number', 'id': 'bm-input-py', 'class': 'bm-input-coords', 'placeholder': 'Px Y', 'value': initTemplateCoords?.[3], 'min': 0, 'max': 999, 'step': 1, 'required': true}, (instance, input) => {
-              input.addEventListener("paste", event => this.#coordinateInputPaste(instance, input, event));
-            }).buildElement()
+        .addP({'id': 'bm-progress-tiles', 'class': 'bm-progress-note'}).buildElement()
+      .buildElement()
+
+      // Remaining paint per color: one pot per template color
+      .addUl({'id': 'bm-pots', 'class': 'bm-pots', 'aria-label': 'Couleurs restantes'}).buildElement()
+      .addP({'id': 'bm-pots-empty', 'class': 'bm-pots-empty', 'textContent': 'Pose un calque pour voir ici les couleurs à poser.'}).buildElement()
+
+      // Fresh status or error message (cleared after a while)
+      .addP({'id': this.outputStatusId, 'class': 'bm-status', 'role': 'status'}).buildElement()
+
+      // The calque: which template, where, locked or movable
+      .addDetails({'id': 'bm-calque', 'class': 'bm-section'})
+        .addSummary({'textContent': 'Calque'}).buildElement()
+        .addDiv({'class': 'bm-field'})
+          .addSelect({'id': 'bm-calque-select', 'textContent': 'Template'}, (instance, label, select) => {
+            label.className = 'bm-field-label';
+            select.onchange = () => this.#activateSelectedTemplate(select.value);
+          }).buildElement()
+        .buildElement()
+        .addDiv({'class': 'bm-field'})
+          .addSpan({'class': 'bm-field-label', 'id': 'bm-pivot-label', 'textContent': 'Pivot (coin haut-gauche)'}).buildElement()
+          .addDiv({'class': 'bm-coords-labels', 'aria-hidden': 'true'})
+            .addSpan({'textContent': 'Tuile X'}).buildElement()
+            .addSpan({'textContent': 'Tuile Y'}).buildElement()
+            .addSpan({'textContent': 'Pixel X'}).buildElement()
+            .addSpan({'textContent': 'Pixel Y'}).buildElement()
           .buildElement()
-          .addDiv({'class': 'bm-container'})
-            .addInputFile({'class': 'bm-input-file', 'textContent': 'Upload Template', 'accept': 'image/png, image/jpeg, image/webp, image/bmp, image/gif'}).buildElement()
-          .buildElement()
-          .addDiv({'class': 'bm-container bm-flex-between'})
-            .addButton({'textContent': 'Disable', 'data-button-status': 'shown'}, (instance, button) => {
+          .addDiv({'class': 'bm-coords', 'role': 'group', 'aria-labelledby': 'bm-pivot-label'})
+            .addButton({'class': 'bm-button-circle bm-button-pin', 'innerHTML': icons.pin, 'aria-label': 'Prendre le dernier pixel cliqué comme pivot', 'title': 'Prendre le dernier pixel cliqué sur la carte'}, (instance, button) => {
               button.onclick = () => {
-                button.disabled = true; // Disables the button until the transition ends
-                if (button.dataset['buttonStatus'] == 'shown') { // If templates are currently being 'shown' then hide them
-                  instance.apiManager?.templateManager?.setTemplatesShouldBeDrawn(false); // Disables templates from being drawn
-                  button.dataset['buttonStatus'] = 'hidden'; // Swap internal button status tracker
-                  button.textContent = 'Enable'; // Swap button text
-                  instance.handleDisplayStatus(`Disabled templates!`); // Inform the user
-                } else { // In all other cases, we should show templates instead of hiding them
-                  instance.apiManager?.templateManager?.setTemplatesShouldBeDrawn(true); // Allows templates to be drawn
-                  button.dataset['buttonStatus'] = 'shown'; // Swap internal button status tracker
-                  button.textContent = 'Disable'; // Swap button text
-                  instance.handleDisplayStatus(`Enabled templates!`); // Inform the user
+                const coords = (instance.apiManager?.coordsTilePixel ?? []).map(Number);
+                if ((coords.length != 4) || coords.some(coord => !Number.isInteger(coord))) {
+                  instance.handleDisplayError('Aucun pixel cliqué pour l\'instant : clique un pixel sur la carte, puis réessaie.');
+                  return;
                 }
-                button.disabled = false; // Enables the button
-              }
+                this.#writePivot(coords);
+                if (!this.#templateManager()?.calqueLocked) {this.#moveCalque(coords);}
+              };
             }).buildElement()
-            .addButton({'textContent': 'Create'}, (instance, button) => {
-              button.onclick = () => {
-                const input = document.querySelector(`#${this.windowID} .bm-input-file`);
-
-                // Checks to see if the coordinates are valid. Throws an error if they are not
-                const coordTlX = document.querySelector('#bm-input-tx');
-                if (!coordTlX.checkValidity()) {coordTlX.reportValidity(); instance.handleDisplayError('Coordinates are malformed! Did you try clicking on the canvas first?'); return;}
-                const coordTlY = document.querySelector('#bm-input-ty');
-                if (!coordTlY.checkValidity()) {coordTlY.reportValidity(); instance.handleDisplayError('Coordinates are malformed! Did you try clicking on the canvas first?'); return;}
-                const coordPxX = document.querySelector('#bm-input-px');
-                if (!coordPxX.checkValidity()) {coordPxX.reportValidity(); instance.handleDisplayError('Coordinates are malformed! Did you try clicking on the canvas first?'); return;}
-                const coordPxY = document.querySelector('#bm-input-py');
-                if (!coordPxY.checkValidity()) {coordPxY.reportValidity(); instance.handleDisplayError('Coordinates are malformed! Did you try clicking on the canvas first?'); return;}
-
-                // Returns early if there is no file
-                if (!input?.files[0]) {instance.handleDisplayError(`No file selected!`); return;}
-
-                instance?.apiManager?.templateManager.createTemplate(input.files[0], input.files[0]?.name.replace(/\.[^/.]+$/, ''), [Number(coordTlX.value), Number(coordTlY.value), Number(coordPxX.value), Number(coordPxY.value)]);
-                instance.handleDisplayStatus(`Drew to canvas!`);
-              }
+            .addInput({'type': 'number', 'id': 'bm-input-tx', 'class': 'bm-input-coords', 'placeholder': 'Tuile X', 'aria-label': 'Tuile X', 'value': initTemplateCoords?.[0], 'min': 0, 'max': 2047, 'step': 1, 'required': true}, (instance, input) => {
+              input.addEventListener("paste", event => this.#coordinateInputPaste(instance, input, event));
+              input.addEventListener("change", () => this.#pivotEdited());
             }).buildElement()
-            .addButton({'textContent': 'Filter'}, (instance, button) => {
-              button.onclick = () => this.#buildWindowFilter();
+            .addInput({'type': 'number', 'id': 'bm-input-ty', 'class': 'bm-input-coords', 'placeholder': 'Tuile Y', 'aria-label': 'Tuile Y', 'value': initTemplateCoords?.[1], 'min': 0, 'max': 2047, 'step': 1, 'required': true}, (instance, input) => {
+              input.addEventListener("paste", event => this.#coordinateInputPaste(instance, input, event));
+              input.addEventListener("change", () => this.#pivotEdited());
             }).buildElement()
-          .buildElement()
-          .addDiv({'class': 'bm-container'})
-            .addTextarea({'id': this.outputStatusId, 'placeholder': `Status: Sleeping...\nVersion: ${this.version}`, 'readOnly': true}).buildElement()
-          .buildElement()
-          .addDiv({'class': 'bm-container bm-flex-between', 'style': 'margin-bottom: 0; flex-direction: column;'})
-            .addDiv({'class': 'bm-flex-between'})
-              // .addButton({'class': 'bm-button-circle', 'innerHTML': '🖌'}).buildElement()
-              .addButton({'class': 'bm-button-circle', 'innerHTML': '⚙️', 'title': 'Settings'}, (instance, button) => {
-                button.onclick = () => {
-                  // This is very confusing.
-                  // Keep in mind that `settingsManager` extends `WindowSettings`
-                  // We are interacting with both classes when we call `instance.settingsManager`
-                  instance.settingsManager.setSettingsManager(instance.settingsManager); // Gives Settings Window access to the settings manager
-                  instance.settingsManager.buildWindow(); // Builds the settings window
-                }
-              }).buildElement()
-              .addButton({'class': 'bm-button-circle', 'innerHTML': '🧙', 'title': 'Template Wizard'}, (instance, button) => {
-                button.onclick = () => {
-                  const templateManager = instance.apiManager?.templateManager;
-                  const wizard = new WindowWizard(this.name, this.version, templateManager?.schemaVersion, templateManager);
-                  wizard.setSettingsManager(this.settingsManager);
-                  this.settingsManager.setWindowWizard(wizard);
-                  wizard.buildWindow();
-                }
-              }).buildElement()
-              .addButton({'class': 'bm-button-circle', 'innerHTML': '🎨', 'title': 'Template Color Converter'}, (instance, button) => {
-                button.onclick = () => {
-                  window.open('https://pepoafonso.github.io/color_converter_wplace/', '_blank', 'noopener noreferrer');
-                }
-              }).buildElement()
-              .addButton({'class': 'bm-button-circle', 'innerHTML': '🌐', 'title': 'Official Calquyt Website'}, (instance, button) => {
-                button.onclick = () => {
-                  window.open('https://bluemarble.lol/', '_blank', 'noopener noreferrer');
-                }
-              }).buildElement()
-              .addButton({'class': 'bm-button-circle', 'title': 'Donate to SwingTheVine', 'innerHTML': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="#fff" style="width:80%; margin:auto;"><path d="M249.8 75c89.8 0 113 1.1 146.3 4.4 78.1 7.8 123.6 56 123.6 125.2l0 8.9c0 64.3-47.1 116.9-110.8 122.4-5 16.6-12.8 33.2-23.3 49.9-24.4 37.7-73.1 85.3-162.9 85.3l-17.7 0c-73.1 0-129.7-31.6-163.5-89.2-29.9-50.4-33.8-106.4-33.8-181.2 0-73.7 44.4-113.6 96.4-120.2 39.3-5 88.1-5.5 145.7-5.5zm0 41.6c-60.4 0-103.6 .5-136.3 5.5-46 6.7-64.3 32.7-64.3 79.2l.2 25.7c1.2 57.3 7.1 97.1 27.5 134.5 26.6 49.3 74.8 68.2 129.7 68.2l17.2 0c72 0 107-34.9 126.3-65.4 9.4-15.5 17.7-32.7 22.2-54.3l3.3-13.8 19.9 0c44.3 0 82.6-36 82.6-82l0-8.3c0-51.5-32.2-78.7-88.1-85.3-31.6-2.8-50.4-3.9-140.2-3.9zM267 169.2c38.2 0 64.8 31.6 64.8 67 0 32.7-18.3 61-42.1 83.1-15 15-39.3 30.5-55.9 40.5-4.4 2.8-10 4.4-16.7 4.4-5.5 0-10.5-1.7-15.5-4.4-16.6-10-41-25.5-56.5-40.5-21.8-20.8-39.2-46.9-41.3-77l-.2-6.1c0-35.5 25.5-67 64.3-67 22.7 0 38.8 11.6 49.3 27.7 11.6-16.1 27.2-27.7 49.9-27.7zm122.5-3.9c28.3 0 43.8 16.6 43.8 43.2s-15.5 42.7-43.8 42.7c-8.9 0-13.8-5-13.8-11.7l0-62.6c0-6.7 5-11.6 13.8-11.6z"/></svg>'}, (instance, button) => {
-                button.onclick = () => {
-                  window.open('https://ko-fi.com/swingthevine', '_blank', 'noopener noreferrer');
-                }
-              }).buildElement()
-              .addButton({'class': 'bm-button-circle', 'innerHTML': '🤝', 'title': 'Credits'}, (instance, button) => {
-                button.onclick = () => {
-                  const credits = new WindowCredits(this.name, this.version);
-                  credits.setSettingsManager(this.settingsManager);
-                  this.settingsManager.setWindowCredits(credits);
-                  credits.buildWindow();
-                }
-              }).buildElement()
-            .buildElement()
-            .addSmall({'textContent': 'Made by SwingTheVine', 'style': 'margin-top: auto;'}).buildElement()
+            .addInput({'type': 'number', 'id': 'bm-input-px', 'class': 'bm-input-coords', 'placeholder': 'Pixel X', 'aria-label': 'Pixel X', 'value': initTemplateCoords?.[2], 'min': 0, 'max': 999, 'step': 1, 'required': true}, (instance, input) => {
+              input.addEventListener("paste", event => this.#coordinateInputPaste(instance, input, event));
+              input.addEventListener("change", () => this.#pivotEdited());
+            }).buildElement()
+            .addInput({'type': 'number', 'id': 'bm-input-py', 'class': 'bm-input-coords', 'placeholder': 'Pixel Y', 'aria-label': 'Pixel Y', 'value': initTemplateCoords?.[3], 'min': 0, 'max': 999, 'step': 1, 'required': true}, (instance, input) => {
+              input.addEventListener("paste", event => this.#coordinateInputPaste(instance, input, event));
+              input.addEventListener("change", () => this.#pivotEdited());
+            }).buildElement()
           .buildElement()
         .buildElement()
+        .addDiv({'class': 'bm-calque-actions'})
+          .addButton({'id': 'bm-calque-lock', 'class': 'bm-calque-lock', 'aria-pressed': 'true', 'title': 'Déverrouillé, le calque se déplace au clic sur la carte et aux flèches'}, (instance, button) => {
+            button.onclick = () => this.#setLocked(button.getAttribute('aria-pressed') != 'true');
+          }).buildElement()
+          .addInputFile({'class': 'bm-input-file', 'textContent': 'Ajouter une image', 'accept': 'image/png, image/jpeg, image/webp, image/bmp, image/gif'}).buildElement()
+          .addButton({'id': 'bm-calque-remove', 'class': 'bm-button-danger', 'textContent': 'Retirer'}, (instance, button) => {
+            button.onclick = () => this.#removeCalque();
+          }).buildElement()
+        .buildElement()
+        .addDiv({'id': 'bm-calque-move', 'class': 'bm-calque-move', 'hidden': true})
+          .addDiv({'class': 'bm-nudge', 'role': 'group', 'aria-label': 'Décaler le calque d\'un pixel'})
+            .addButton({'class': 'bm-button-circle bm-nudge-up', 'innerHTML': icons.arrowUp, 'aria-label': 'Décaler d\'un pixel vers le haut'}, (instance, button) => {button.onclick = () => this.#nudge(0, -1);}).buildElement()
+            .addButton({'class': 'bm-button-circle bm-nudge-left', 'innerHTML': icons.arrowLeft, 'aria-label': 'Décaler d\'un pixel vers la gauche'}, (instance, button) => {button.onclick = () => this.#nudge(-1, 0);}).buildElement()
+            .addButton({'class': 'bm-button-circle bm-nudge-down', 'innerHTML': icons.arrowDown, 'aria-label': 'Décaler d\'un pixel vers le bas'}, (instance, button) => {button.onclick = () => this.#nudge(0, 1);}).buildElement()
+            .addButton({'class': 'bm-button-circle bm-nudge-right', 'innerHTML': icons.arrowRight, 'aria-label': 'Décaler d\'un pixel vers la droite'}, (instance, button) => {button.onclick = () => this.#nudge(1, 0);}).buildElement()
+          .buildElement()
+          .addP({'class': 'bm-calque-hint', 'textContent': 'Clique un pixel de la carte (hors mode peinture) : le coin haut-gauche s\'y pose. Ajuste aux flèches, ou au clavier.'}).buildElement()
+        .buildElement()
+        .addP({'class': 'bm-account'})
+          .addSpan({'id': 'bm-user-droplets'}).buildElement()
+          .addSpan({'id': 'bm-user-nextlevel'}).buildElement()
+        .buildElement()
       .buildElement()
-    .buildElement().buildOverlay(this.windowParent);
+
+      // Rare actions
+      .addDiv({'class': 'bm-kit-footer'})
+        .addButton({'class': 'bm-button-primary', 'textContent': 'Templates', 'title': 'Gérer les templates enregistrés'}, (instance, button) => {
+          button.onclick = () => {
+            const templateManager = instance.apiManager?.templateManager;
+            const wizard = new WindowWizard(this.name, this.version, templateManager?.schemaVersion, templateManager);
+            wizard.setSettingsManager(this.settingsManager);
+            this.settingsManager.setWindowWizard(wizard);
+            wizard.buildWindow();
+          }
+        }).buildElement()
+        .addButton({'textContent': 'Couleurs', 'title': 'Filtrer et trier les couleurs du template'}, (instance, button) => {
+          button.onclick = () => this.#buildWindowFilter();
+        }).buildElement()
+        .addButton({'textContent': 'Réglages'}, (instance, button) => {
+          button.onclick = () => {
+            // `settingsManager` extends `WindowSettings`: both classes are used through `instance.settingsManager`
+            instance.settingsManager.setSettingsManager(instance.settingsManager); // Gives Settings Window access to the settings manager
+            instance.settingsManager.buildWindow(); // Builds the settings window
+          }
+        }).buildElement()
+        .addButton({'textContent': 'Crédits'}, (instance, button) => {
+          button.onclick = () => {
+            const credits = new WindowCredits(this.name, this.version);
+            credits.setSettingsManager(this.settingsManager);
+            this.settingsManager.setWindowCredits(credits);
+            credits.buildWindow();
+          }
+        }).buildElement()
+      .buildElement()
+    .buildElement()
+  .buildElement().buildOverlay(this.windowParent);
 
     // Creates dragging capability on the drag bar for dragging the window
     this.handleDrag(`#${this.windowID}.bm-window`, `#${this.windowID} .bm-dragbar`);
+
+    // Adding an image creates a template at the pivot, and makes it the calque
+    document.querySelector(`#${this.windowID} .bm-input-file`)?.addEventListener('change', (event) => this.#addImage(event.target));
+
+    // Arrow keys move the unlocked calque while focus is in this window (and not in a field)
+    document.querySelector(`#${this.windowID}`)?.addEventListener('keydown', (event) => this.#handleNudgeKey(event));
+
+    // Status messages fade out; errors stay until the next message
+    const status = document.querySelector(`#${this.outputStatusId}`);
+    if (status) {
+      new MutationObserver(() => {
+        clearTimeout(this.#statusTimeout);
+        status.classList.toggle('bm-status-error', status.textContent.startsWith('Erreur'));
+        if (status.textContent && !status.textContent.startsWith('Erreur')) {
+          this.#statusTimeout = setTimeout(() => {status.textContent = '';}, 8000);
+        }
+      }).observe(status, { childList: true, characterData: true, subtree: true });
+    }
+
+    this.#setLocked(true);
+    this.onCalqueChanged(); // Library may already be loaded
+    this.#renderProgress(); // Empty state until templates and tiles arrive
+  }
+
+  /** Pending status clearing @type {number | undefined} */
+  #statusTimeout;
+
+  /** Pending pivot move (nudges come in bursts) @type {number | undefined} */
+  #moveTimeout;
+
+  /** @returns {Object | undefined} The template manager */
+  #templateManager() {
+    return this.apiManager?.templateManager;
+  }
+
+  /** Refreshes everything that depends on the library and the calque: select, pivot, buttons, progress.
+   * Called by the template manager after any change.
+   * @since 0.97.3
+   */
+  onCalqueChanged() {
+
+    const templateManager = this.#templateManager();
+    const select = document.querySelector('#bm-calque-select');
+    if (!templateManager || !select) {return;}
+
+    const library = templateManager.getLibrary();
+    const options = [new Option(library.length ? 'Aucun calque' : 'Aucun template enregistré', '')];
+    for (const entry of library) {
+      options.push(new Option(`${entry.name} · ${localizeNumber(entry.total)} px`, entry.key, false, entry.active));
+    }
+    select.replaceChildren(...options);
+    select.value = templateManager.activeTemplateKey ?? '';
+
+    const active = templateManager.getActiveTemplate();
+    if (active?.coords) {this.#writePivot(active.coords);}
+
+    const removeButton = document.querySelector('#bm-calque-remove');
+    if (removeButton) {removeButton.disabled = !active;}
+
+    const calque = document.querySelector('#bm-calque');
+    if (calque && !active) {calque.open = true;}
+
+    this.updateProgress();
+  }
+
+  /** Places the unlocked calque at a clicked map pixel. Called by the API manager.
+   * @param {number[]} coords - [tile X, tile Y, pixel X, pixel Y]
+   * @since 0.97.3
+   */
+  placeCalqueAt(coords) {
+    this.#writePivot(coords);
+    this.#moveCalque(coords);
+  }
+
+  /** Reads the pivot fields.
+   * @returns {number[] | null} [tile X, tile Y, pixel X, pixel Y], or null if a field is invalid
+   */
+  #readPivot() {
+    const inputs = ['#bm-input-tx', '#bm-input-ty', '#bm-input-px', '#bm-input-py'].map(selector => document.querySelector(selector));
+    if (inputs.some(input => !input || (input.value === '') || !input.checkValidity())) {return null;}
+    return inputs.map(input => Number(input.value));
+  }
+
+  /** Writes the pivot fields.
+   * @param {number[]} coords - [tile X, tile Y, pixel X, pixel Y]
+   */
+  #writePivot(coords) {
+    ['bm-input-tx', 'bm-input-ty', 'bm-input-px', 'bm-input-py'].forEach((id, index) => this.updateInnerHTML(id, String(coords[index])));
+  }
+
+  /** A pivot field was edited by hand: the unlocked calque follows. */
+  #pivotEdited() {
+    const pivot = this.#readPivot();
+    if (pivot && !this.#templateManager()?.calqueLocked) {this.#moveCalque(pivot);}
+  }
+
+  /** Moves the calque a moment after the last request (arrows and clicks come in bursts).
+   * @param {number[]} coords - [tile X, tile Y, pixel X, pixel Y]
+   */
+  #moveCalque(coords) {
+    const templateManager = this.#templateManager();
+    if (!templateManager?.getActiveTemplate()) {
+      this.handleDisplayError('Aucun calque à déplacer : choisis un template ou ajoute une image.');
+      return;
+    }
+    clearTimeout(this.#moveTimeout);
+    this.#moveTimeout = setTimeout(() => templateManager.moveActiveTemplate(coords), 250);
+  }
+
+  /** Shifts the pivot by whole pixels, across tile borders.
+   * @param {number} deltaX - Pixels to the right
+   * @param {number} deltaY - Pixels down
+   */
+  #nudge(deltaX, deltaY) {
+
+    const pivot = this.#readPivot();
+    if (!pivot) {this.handleDisplayError('Pivot incomplet : clique un pixel sur la carte pour en poser un.'); return;}
+
+    const tileSize = 1000;
+    const maxPixel = (2048 * tileSize) - 1;
+    const globalX = Math.min(Math.max((pivot[0] * tileSize) + pivot[2] + deltaX, 0), maxPixel);
+    const globalY = Math.min(Math.max((pivot[1] * tileSize) + pivot[3] + deltaY, 0), maxPixel);
+    const coords = [Math.floor(globalX / tileSize), Math.floor(globalY / tileSize), globalX % tileSize, globalY % tileSize];
+
+    this.#writePivot(coords);
+    this.#moveCalque(coords);
+  }
+
+  /** Arrow keys nudge the unlocked calque. Keys are kept from wplace (no map pan) only in that case.
+   * @param {KeyboardEvent} event - The key pressed
+   */
+  #handleNudgeKey(event) {
+    if (this.#templateManager()?.calqueLocked) {return;}
+    if (event.target.closest?.('input, select, textarea')) {return;}
+    const deltas = {'ArrowUp': [0, -1], 'ArrowDown': [0, 1], 'ArrowLeft': [-1, 0], 'ArrowRight': [1, 0]};
+    const delta = deltas[event.key];
+    if (!delta) {return;}
+    event.preventDefault();
+    event.stopPropagation();
+    this.#nudge(...delta);
+  }
+
+  /** Locks or unlocks the calque.
+   * @param {boolean} locked - True to lock
+   */
+  #setLocked(locked) {
+    const templateManager = this.#templateManager();
+    if (templateManager) {templateManager.calqueLocked = locked;}
+
+    const button = document.querySelector('#bm-calque-lock');
+    if (button) {
+      button.setAttribute('aria-pressed', String(locked));
+      button.innerHTML = `${locked ? icons.lock : icons.unlock}<span>${locked ? 'Verrouillé' : 'Déverrouillé'}</span>`;
+    }
+
+    const movePanel = document.querySelector('#bm-calque-move');
+    if (movePanel) {movePanel.hidden = locked;}
+  }
+
+  /** The select picked a template: it becomes the calque, at the indicated pivot.
+   * @param {string} key - Library key, or '' for no calque
+   */
+  async #activateSelectedTemplate(key) {
+    await this.#templateManager()?.activateTemplate(key || null, key ? this.#readPivot() : null);
+  }
+
+  /** An image was chosen: it becomes a new template of the library, placed at the pivot.
+   * @param {HTMLInputElement} input - The file input
+   */
+  async #addImage(input) {
+    const file = input.files?.[0];
+    if (!file) {return;}
+    const pivot = this.#readPivot();
+    if (!pivot) {
+      this.handleDisplayError('Pivot incomplet : clique le pixel de départ sur la carte, prends-le avec le bouton repère, puis ajoute l\'image.');
+      return;
+    }
+    await this.#templateManager()?.createTemplate(file, file.name.replace(/\.[^/.]+$/, ''), pivot);
+    input.value = ''; // The same image can be added again
+  }
+
+  /** Deletes the calque from the library, after confirmation. */
+  async #removeCalque() {
+    const templateManager = this.#templateManager();
+    const active = templateManager?.getActiveTemplate();
+    if (!active) {return;}
+    if (!window.confirm(`Supprimer le calque « ${active.displayName} » ? Il sera retiré de la carte et de la bibliothèque, définitivement.`)) {return;}
+    await templateManager.deleteTemplate(active.templateKey);
+  }
+
+  /** Asks for a progress refresh. Tiles arrive in bursts: refreshes are grouped every 250 ms.
+   * @since 0.97.2
+   */
+  updateProgress() {
+    if (this.#progressTimeout) {return;}
+    this.#progressTimeout = setTimeout(() => {
+      this.#progressTimeout = null;
+      this.#renderProgress();
+    }, 250);
+  }
+
+  /** Pending progress refresh, if any @type {number | null} */
+  #progressTimeout = null;
+
+  /** Draws the progress block and the paint pots from the templates' pixel counts.
+   * Correct counts only exist for tiles seen this session, so the note says when some are missing.
+   * @since 0.97.2
+   */
+  #renderProgress() {
+
+    const templates = this.apiManager?.templateManager?.templatesArray ?? [];
+
+    let pixelsTotal = 0;
+    let pixelsCorrect = 0;
+    let tilesSeen = 0;
+    let tilesTotal = 0;
+    const totalPerColor = new Map();
+    const correctPerColor = new Map();
+
+    for (const template of templates) {
+      pixelsTotal += Number(template.pixelCount?.total) || 0;
+
+      for (const [colorID, count] of template.pixelCount?.colors ?? new Map()) {
+        totalPerColor.set(colorID, (totalPerColor.get(colorID) ?? 0) + (Number(count) || 0));
+      }
+
+      const correctPerTile = template.pixelCount?.correct ?? {};
+      tilesSeen += Object.keys(correctPerTile).length;
+      tilesTotal += Object.keys(template.chunked ?? {}).length;
+
+      for (const tileCounts of Object.values(correctPerTile)) {
+        for (const [colorID, count] of tileCounts) {
+          if (colorID == 0) {continue;} // Transparent never counts as painted
+          const correct = Number(count) || 0;
+          pixelsCorrect += correct;
+          correctPerColor.set(colorID, (correctPerColor.get(colorID) ?? 0) + correct);
+        }
+      }
+    }
+
+    const hasTemplates = pixelsTotal > 0;
+    const pixelsLeft = Math.max(pixelsTotal - pixelsCorrect, 0);
+    const percent = hasTemplates ? Math.min(pixelsCorrect / pixelsTotal, 1) : 0;
+
+    this.updateInnerHTML('bm-progress-count', hasTemplates ? `${localizeNumber(pixelsCorrect)} / ${localizeNumber(pixelsTotal)}` : 'Aucun calque', true);
+    this.updateInnerHTML('bm-progress-percent', hasTemplates ? `${Math.floor(percent * 100)} %` : '', true);
+    this.updateInnerHTML('bm-band-percent', hasTemplates ? `${Math.floor(percent * 100)} %` : '', true);
+    this.updateInnerHTML('bm-progress-left', hasTemplates ? (pixelsLeft == 0 ? 'Template terminé' : `${localizeNumber(pixelsLeft)} pixel${pixelsLeft == 1 ? '' : 's'} à poser`) : '', true);
+    this.updateInnerHTML('bm-progress-tiles', (hasTemplates && (tilesSeen < tilesTotal)) ? `${tilesSeen} / ${tilesTotal} tuiles vues : parcours le template sur la carte pour compléter les compteurs.` : '', true);
+
+    const fill = document.querySelector('#bm-progress-fill');
+    if (fill) {fill.style.width = `${(percent * 100).toFixed(2)}%`;}
+
+    // Paint pots: the most paint left first, finished colors last
+    const pots = document.querySelector('#bm-pots');
+    const potsEmpty = document.querySelector('#bm-pots-empty');
+    if (!pots) {return;}
+
+    if (potsEmpty) {potsEmpty.hidden = hasTemplates;}
+
+    const colors = [...totalPerColor]
+      .filter(([colorID, total]) => (colorID != 0) && (colorID != -2) && (total > 0))
+      .map(([colorID, total]) => {
+        const correct = Math.min(correctPerColor.get(colorID) ?? 0, total);
+        return { colorID, total, correct, left: total - correct };
+      })
+      .sort((a, b) => ((a.left == 0) - (b.left == 0)) || (b.left - a.left) || (a.colorID - b.colorID));
+
+    const potElements = colors.map(({ colorID, total, correct, left }) => {
+      const paletteColor = colorpalette.find(color => color.id == colorID);
+      const name = (colorID == -1) ? 'Pixels à effacer' : (paletteColor?.name ?? `Couleur ${colorID}`);
+      const rgb = paletteColor?.rgb ?? [222, 250, 206];
+
+      const pot = document.createElement('li');
+      pot.className = 'bm-pot';
+      if (left == 0) {pot.classList.add('bm-pot-done');}
+      if (colorID == -1) {pot.classList.add('bm-pot-erase');}
+      pot.style.setProperty('--bm-pot-color', `rgb(${rgb.join(' ')})`);
+      pot.style.setProperty('--bm-pot-level', String(total ? left / total : 0));
+      pot.title = `${name} : ${localizeNumber(correct)} / ${localizeNumber(total)} posés`;
+
+      const jar = document.createElement('span');
+      jar.className = 'bm-pot-jar';
+      jar.setAttribute('aria-hidden', 'true');
+      jar.appendChild(document.createElement('span')).className = 'bm-pot-paint';
+
+      const label = document.createElement('span');
+      label.className = 'bm-pot-id';
+      label.textContent = (colorID == -1) ? 'Eff.' : `#${String(colorID).padStart(2, '0')}`;
+
+      const remaining = document.createElement('span');
+      remaining.className = 'bm-pot-left';
+      remaining.textContent = (left == 0) ? 'fini' : localizeNumber(left);
+
+      const screenReaderText = document.createElement('span');
+      screenReaderText.className = 'bm-screenreader';
+      screenReaderText.textContent = `${name}, ${left == 0 ? 'terminée' : `${localizeNumber(left)} restants`}`;
+
+      pot.append(jar, label, remaining, screenReaderText);
+      return pot;
+    });
+
+    pots.replaceChildren(...potElements);
   }
 
   /** Displays a new color filter window.

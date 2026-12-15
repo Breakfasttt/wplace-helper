@@ -56,20 +56,21 @@
   width: 100%;
   padding: 0;
   aspect-ratio: 1 / 1;
-  background-color: white;
-  border: #333 1px solid;
+  min-height: 0;
+  background-color: var(--bm-board);
+  border: 1px solid var(--bm-ink);
   border-radius: 0;
   box-sizing: border-box;
 }
 
 /* Highlight pattern button in 'Incorrect' mode */
 #bm-window-settings .bm-highlight-grid > button[data-status="Incorrect"] {
-  background-color: brown;
+  background-color: #c8321e;
 }
 
 /* Highlight pattern button in 'Template' mode */
 #bm-window-settings .bm-highlight-grid > button[data-status="Template"] {
-  background-color: darkslategray;
+  background-color: var(--bm-ink);
 }
 
 /* Highlight pattern button when hovered/focused */

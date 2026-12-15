@@ -4,6 +4,15 @@ import { base64ToUint8, colorpaletteForCalquyt, consoleCSS, consoleDebug, consol
 import WindowMain from "./WindowMain";
 import WindowWizard from "./WindowWizard";
 
+/** Reads stored template coordinates.
+ * @param {string | number[]} coords - E.g. "1043, 722, 120, 455"
+ * @returns {number[] | null} [tile X, tile Y, pixel X, pixel Y], or null if malformed
+ */
+function parseTemplateCoords(coords) {
+  const numbers = String(coords ?? '').split(/[^0-9]+/).filter(Boolean).map(Number);
+  return (numbers.length == 4) ? numbers : null;
+}
+
 /** Manages the template system.
  * This class handles all external requests for template modification, creation, and analysis.
  * It serves as the central coordinator between template instances and the user interface.
@@ -110,6 +119,9 @@ export default class TemplateManager {
     this.templatesArray = []; // All Template instnaces currently loaded (Template)
     this.templatesJSON = null; // All templates currently loaded (JSON)
     this.templatesShouldBeDrawn = true; // Should ALL templates be drawn to the canvas?
+    this.activeTemplateKey = null; // Library key of the calque (the one template drawn)
+    this.calqueLocked = true; // Unlocked: clicking a map pixel or the arrows moves the calque
+    this.storeTimeout = null; // Pending library save
     this.templatePixelsCorrect = null; // An object where the keys are the tile coords, and the values are Maps (BM palette color IDs) containing the amount of correctly placed pixels for that tile in this template
     /** Will contain all color ID's to filter @type {Map<number, boolean>} */
     this.shouldFilterColor = new Map();
@@ -165,12 +177,12 @@ export default class TemplateManager {
     // Creates the JSON object if it does not already exist
     if (!this.templatesJSON) {this.templatesJSON = await this.createJSON(); consoleDebug(`%c${this.name}%c: Creating %cJSON%c for templates...`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);}
 
-    this.windowMain.handleDisplayStatus(`Creating template at ${coords.join(', ')}...`);
+    this.windowMain.handleDisplayStatus(`Création du template en ${coords.join(', ')}…`);
 
     // Creates a new template instance
     const template = new Template({
       displayName: name,
-      sortID: 0, // Object.keys(this.templatesJSON.templates).length || 0, // Uncomment this to enable multiple templates (1/2)
+      sortID: this.#nextSortID(), // Each template of the library gets its own key
       authorID: numberToEncoded(this.userID || 0),
       file: blob,
       coords: coords,
@@ -194,7 +206,13 @@ export default class TemplateManager {
 
     // Appends a child into the templates object
     // The child's name is the number of templates already in the list (sort order) plus the encoded player ID
-    this.templatesJSON.templates[`${template.sortID} ${template.authorID}`] = {
+    const templateKey = `${template.sortID} ${template.authorID}`;
+    template.templateKey = templateKey;
+
+    // The new template becomes the only active one of the library
+    for (const entry of Object.values(this.templatesJSON.templates)) {entry.enabled = false;}
+
+    this.templatesJSON.templates[templateKey] = {
       "name": template.displayName, // Display name of template
       "coords": coords.join(', '), // The coords of the template
       "enabled": true,
@@ -202,10 +220,11 @@ export default class TemplateManager {
       "tiles": templateTilesBuffers // Stores the chunked tile buffers
     };
 
-    this.templatesArray = []; // Remove this to enable multiple templates (2/2)
-    this.templatesArray.push(template); // Pushes the Template object instance to the Template Array
+    this.templatesArray = [template]; // One active template at a time: the calque
+    this.activeTemplateKey = templateKey;
 
-    this.windowMain.handleDisplayStatus(`Template created at ${coords.join(', ')}!`);
+    this.windowMain.handleDisplayStatus(`Calque « ${template.displayName} » posé en ${coords.join(', ')}. Parcours-le sur la carte pour compter les pixels.`);
+    this.windowMain.onCalqueChanged?.();
 
     console.info(`%c${this.name}%c: There are now %c${Object.keys(this.templatesJSON.templates).length}%c templates loaded!`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET);
     console.debug(`%c${this.name}%c: Value of %ctemplatesJSON%c:`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET, this.templatesJSON);
@@ -252,11 +271,227 @@ export default class TemplateManager {
     await GM.setValue('bmTemplates', JSON.stringify(this.templatesJSON));
   }
 
-  /** Deletes a template from the JSON object.
-   * Also delete's the corrosponding {@link Template} class instance
+  /** Lists the templates of the library (every stored template, active or not).
+   * @returns {Array<{key: string, name: string, coords: number[] | null, total: number, active: boolean}>} The library, in creation order
+   * @since 0.97.3
    */
-  deleteTemplate() {
+  getLibrary() {
+    return Object.entries(this.templatesJSON?.templates ?? {})
+      .map(([key, entry]) => ({
+        key: key,
+        name: entry.name || 'Sans nom',
+        coords: parseTemplateCoords(entry.coords),
+        total: Number(entry.pixels?.total) || 0,
+        active: key == this.activeTemplateKey
+      }))
+      .sort((a, b) => (Number(a.key.split(' ')[0]) || 0) - (Number(b.key.split(' ')[0]) || 0));
+  }
 
+  /** The active template (the calque), if any.
+   * @returns {Template | undefined} The active template
+   * @since 0.97.3
+   */
+  getActiveTemplate() {
+    return this.templatesArray.find(template => template.templateKey == this.activeTemplateKey);
+  }
+
+  /** Makes a template of the library the calque, and optionally places it at a pivot.
+   * @param {string | null} key - The library key, or null to show no calque
+   * @param {number[] | null} pivot - Top left coordinates [tile X, tile Y, pixel X, pixel Y] to place it at, or null to keep its own
+   * @since 0.97.3
+   */
+  async activateTemplate(key, pivot = null) {
+
+    const templates = this.templatesJSON?.templates ?? {};
+    for (const [entryKey, entry] of Object.entries(templates)) {entry.enabled = (entryKey == key);}
+
+    if (!key || !templates[key]) {
+      this.templatesArray = [];
+      this.activeTemplateKey = null;
+      this.#scheduleStore();
+      this.windowMain?.handleDisplayStatus('Aucun calque affiché.');
+      this.windowMain?.onCalqueChanged?.();
+      return;
+    }
+
+    const template = await this.#instantiateTemplate(key, templates[key]);
+    this.templatesArray = [template];
+    this.activeTemplateKey = key;
+
+    // Placed at the indicated pivot when it differs from the stored one
+    if (pivot && (pivot.join(',') != template.coords?.join(','))) {
+      await this.moveActiveTemplate(pivot);
+      return;
+    }
+
+    this.#scheduleStore();
+    this.windowMain?.handleDisplayStatus(`Calque « ${template.displayName} » affiché en ${template.coords?.join(', ')}.`);
+    this.windowMain?.onCalqueChanged?.();
+  }
+
+  /** Moves the calque to new top left coordinates.
+   * The template image is rebuilt from its chunks, then chunked again at the new place.
+   * @param {number[]} coords - New top left coordinates [tile X, tile Y, pixel X, pixel Y]
+   * @returns {Promise<boolean>} True if the calque moved
+   * @since 0.97.3
+   */
+  async moveActiveTemplate(coords) {
+
+    const current = this.getActiveTemplate();
+    const entry = this.templatesJSON?.templates?.[this.activeTemplateKey];
+    if (!current || !entry || !current.coords) {return false;}
+
+    const image = await this.#rebuildTemplateImage(current);
+
+    const template = new Template({
+      displayName: current.displayName,
+      sortID: current.sortID,
+      authorID: current.authorID,
+      file: image,
+      coords: coords,
+      scriptName: this.name,
+    });
+
+    const shouldSkipTransTiles = !this.settingsManager?.userSettings?.flags?.includes('hl-noSkip');
+    const shouldAggSkipTransTiles = this.settingsManager?.userSettings?.flags?.includes('hl-agSkip');
+    const { templateTiles, templateTilesBuffers } = await template.createTemplateTiles(this.tileSize, this.paletteBM, shouldSkipTransTiles, shouldAggSkipTransTiles);
+    template.chunked = templateTiles;
+    template.templateKey = this.activeTemplateKey;
+
+    entry.coords = coords.join(', ');
+    entry.tiles = templateTilesBuffers;
+    entry.pixels = { "total": template.pixelCount.total, "colors": Object.fromEntries(template.pixelCount.colors) };
+
+    this.templatesArray = [template];
+    this.#scheduleStore();
+    this.windowMain?.handleDisplayStatus(`Calque déplacé en ${coords.join(', ')}. Il se redessine quand wplace recharge les tuiles : bouge un peu la carte.`);
+    this.windowMain?.onCalqueChanged?.();
+    return true;
+  }
+
+  /** Deletes a template from the library, and from the map if it is the calque.
+   * @param {string} key - The library key
+   * @since 0.97.3
+   */
+  async deleteTemplate(key) {
+
+    const entry = this.templatesJSON?.templates?.[key];
+    if (!entry) {return;}
+
+    delete this.templatesJSON.templates[key];
+
+    if (key == this.activeTemplateKey) {
+      this.templatesArray = [];
+      this.activeTemplateKey = null;
+    }
+
+    await this.#storeTemplates();
+    this.windowMain?.handleDisplayStatus(`Calque « ${entry.name || 'Sans nom'} » supprimé.`);
+    this.windowMain?.onCalqueChanged?.();
+  }
+
+  /** Next free sort ID in the library.
+   * @returns {number} The sort ID
+   * @since 0.97.3
+   */
+  #nextSortID() {
+    const sortIDs = Object.keys(this.templatesJSON?.templates ?? {}).map(key => Number(key.split(' ')[0]) || 0);
+    return sortIDs.length ? Math.max(...sortIDs) + 1 : 0;
+  }
+
+  /** Saves the library a moment after the last change (moves come in bursts).
+   * @since 0.97.3
+   */
+  #scheduleStore() {
+    clearTimeout(this.storeTimeout);
+    this.storeTimeout = setTimeout(() => this.#storeTemplates(), 1000);
+  }
+
+  /** Rebuilds the 1x template image from its 3x chunks: each pixel is the center of its 3x3 block.
+   * @param {Template} template - The template to rebuild
+   * @returns {Promise<Blob>} The template image as a PNG
+   * @since 0.97.3
+   */
+  async #rebuildTemplateImage(template) {
+
+    const mult = this.drawMult;
+    const center = Math.floor(mult / 2);
+    const [originTileX, originTileY, originPixelX, originPixelY] = template.coords.map(Number);
+    const originX = (originTileX * this.tileSize) + originPixelX;
+    const originY = (originTileY * this.tileSize) + originPixelY;
+
+    let width = 0;
+    let height = 0;
+    const chunks = [];
+
+    for (const [key, chunk32] of Object.entries(template.chunked32 ?? {})) {
+      const [tileX, tileY, pixelX, pixelY] = key.split(',').map(Number);
+      const chunkWidth3x = template.chunked[key].width;
+      const chunkHeight3x = template.chunked[key].height;
+      const offsetX = (tileX * this.tileSize) + pixelX - originX;
+      const offsetY = (tileY * this.tileSize) + pixelY - originY;
+      chunks.push({ chunk32, chunkWidth3x, chunkHeight3x, offsetX, offsetY });
+      width = Math.max(width, offsetX + Math.floor(chunkWidth3x / mult));
+      height = Math.max(height, offsetY + Math.floor(chunkHeight3x / mult));
+    }
+
+    const image = new ImageData(Math.max(width, 1), Math.max(height, 1));
+    const image32 = new Uint32Array(image.data.buffer);
+
+    for (const { chunk32, chunkWidth3x, chunkHeight3x, offsetX, offsetY } of chunks) {
+      for (let y = 0; y < Math.floor(chunkHeight3x / mult); y++) {
+        for (let x = 0; x < Math.floor(chunkWidth3x / mult); x++) {
+          image32[((offsetY + y) * image.width) + offsetX + x] = chunk32[(((y * mult) + center) * chunkWidth3x) + (x * mult) + center];
+        }
+      }
+    }
+
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    canvas.getContext('2d').putImageData(image, 0, 0);
+    return await canvas.convertToBlob({ type: 'image/png' });
+  }
+
+  /** Builds a {@link Template} instance from a library entry (its stored chunks).
+   * @param {string} key - The library key, e.g. "0 $Z"
+   * @param {Object} entry - The stored template
+   * @returns {Promise<Template>} The template instance
+   * @since 0.97.3
+   */
+  async #instantiateTemplate(key, entry) {
+
+    const [sortID, authorID] = key.split(' ');
+    const actualTileSize = this.tileSize * this.drawMult;
+    const templateTiles = {};
+    const templateTiles32 = {};
+
+    for (const [tile, encodedTile] of Object.entries(entry.tiles ?? {})) {
+      const templateBlob = new Blob([base64ToUint8(encodedTile)], { type: "image/png" });
+      const templateBitmap = await createImageBitmap(templateBlob);
+      templateTiles[tile] = templateBitmap;
+
+      const canvas = new OffscreenCanvas(actualTileSize, actualTileSize);
+      const context = canvas.getContext('2d');
+      context.drawImage(templateBitmap, 0, 0);
+      templateTiles32[tile] = new Uint32Array(context.getImageData(0, 0, templateBitmap.width, templateBitmap.height).data.buffer);
+    }
+
+    const template = new Template({
+      displayName: entry.name || 'Sans nom',
+      sortID: Number(sortID) || 0,
+      authorID: authorID || '',
+      scriptName: this.name,
+    });
+    template.pixelCount = {
+      total: entry.pixels?.total,
+      colors: new Map(Object.entries(entry.pixels?.colors || {}).map(([colorID, count]) => [Number(colorID), count]))
+    };
+    template.chunked = templateTiles;
+    template.chunked32 = templateTiles32;
+    template.templateKey = key;
+    template.coords = parseTemplateCoords(entry.coords);
+    if (!template.coords) {template.calculateCoordsFromChunked();}
+
+    return template;
   }
 
   /** Disables the template from view
@@ -526,33 +761,9 @@ export default class TemplateManager {
     const templateCount = templatesToDraw?.length || 0; // Number of templates to draw on this tile
     console.debug(`%c${this.name}%c: %ctemplateCount%c = %c${templateCount}%c`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET);
 
-    if (templateCount > 0) {
-      
-      // Calculate total pixel count for templates actively being displayed in this tile
-      const totalPixels = templateArray
-        .filter(template => {
-          // Filter templates to include only those with tiles matching current coordinates
-          // This ensures we count pixels only for templates actually being rendered
-          const matchingTiles = Object.keys(template.chunked).filter(tile =>
-            tile.startsWith(tileCoords)
-          );
-          return matchingTiles.length > 0;
-        })
-        .reduce((sum, template) => sum + (template.pixelCount.total || 0), 0);
-      
-      // Format pixel count with locale-appropriate thousands separators for better readability
-      // Examples: "1,234,567" (US), "1.234.567" (DE), "1 234 567" (FR)
-      const pixelCountFormatted = localizeNumber(totalPixels);
-      
-      // Display status information about the templates being rendered
-      this.windowMain.handleDisplayStatus(
-        `Displaying ${templateCount} template${templateCount == 1 ? '' : 's'}.\nTotal pixels: ${pixelCountFormatted}`
-      );
-    } else {
-      //this.overlay.handleDisplayStatus(`Displaying ${templateCount} templates.`);
-      this.windowMain.handleDisplayStatus(`Sleeping\nVersion: ${this.version}`);
-      return tileBlob; // No templates are on this tile. Return the original tile early
-    }
+    // No templates on this tile: return the original tile early.
+    // Progress is shown by the main window's progress block (see `WindowMain#updateProgress`)
+    if (templateCount == 0) {return tileBlob;}
     
     // Obtains the highlight pattern
     const highlightPattern = this.settingsManager?.userSettings?.highlight || [[2, 0, 0], [2, -1, 0], [2, 1, 0], [2, 0, -1], [2, 0, 1]]; // Default: template-colored "+" cross on pixels to fill
@@ -565,6 +776,7 @@ export default class TemplateManager {
         instance.pixelCount['correct'] ??= {};
         instance.pixelCount['correct'][tileCoords] = pixelsCorrect;
       }
+      this.windowMain?.updateProgress?.();
       return cachedTile.blob;
     }
     const correctForCache = [];
@@ -696,6 +908,7 @@ export default class TemplateManager {
 
     const renderedBlob = await canvas.convertToBlob({ type: 'image/png' });
     this.#writeTileCache(cacheKey, { blob: renderedBlob, correct: correctForCache });
+    this.windowMain?.updateProgress?.();
     return renderedBlob;
   }
 
@@ -896,12 +1109,17 @@ export default class TemplateManager {
         await windowWizard.buildWindow();
       }
 
-      // Load using the latest schema loader. It will be fine, probably...
-      this.templatesArray = await loadSchema({
-        tileSize: this.tileSize,
-        drawMult: this.drawMult,
-        templatesArray: this.templatesArray
-      });
+      // Keeps the stored library: new templates are added to it instead of replacing it
+      this.templatesJSON = json;
+      this.templatesJSON.templates ??= {};
+
+      // One calque at a time: the first enabled template of the library
+      const activeKey = Object.keys(this.templatesJSON.templates).find(key => this.templatesJSON.templates[key].enabled !== false) ?? null;
+      for (const [key, entry] of Object.entries(this.templatesJSON.templates)) {entry.enabled = (key == activeKey);}
+
+      this.templatesArray = activeKey ? [await this.#instantiateTemplate(activeKey, this.templatesJSON.templates[activeKey])] : [];
+      this.activeTemplateKey = activeKey;
+      this.windowMain?.onCalqueChanged?.();
 
     } else if (schemaVersionArray[0] < schemaVersionBleedingEdge[0]) {
       // Else if the MAJOR version is out-of-date
@@ -913,89 +1131,7 @@ export default class TemplateManager {
     } else {
       // We don't know what the schema is. Unsupported?
 
-      this.windowMain.handleDisplayError(`Template version ${schemaVersion} is unsupported.\nUse Calquyt version ${scriptVersion} or load a new template.`);
-    }
-
-    /** Loads schema of Calquyt template storage
-     * @param {Object} params - Object containing parameters
-     * @param {number} params.tileSize - Size of tile
-     * @param {number} params.drawMult - Tile scale multiplier
-     * @param {Array<Template>} params.templatesArray - Array of Template instances
-     * @since 0.88.434
-     */
-    async function loadSchema({
-      tileSize: tileSize,
-      drawMult: drawMult,
-      templatesArray: templatesArray
-    }) {
-
-      // Run only if there are templates saved
-      if (Object.keys(templates).length > 0) {
-  
-        // For each template...
-        for (const template in templates) {
-  
-          const templateKey = template; // The identification key for the template. E.g., "0 $Z"
-          const templateValue = templates[template]; // The actual content of the template
-          console.debug(`%c${this.name}%c: %cTemplate Key%c: "%c${templateKey}%c"`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET);
-  
-          if (templates.hasOwnProperty(template)) {
-  
-            const templateKeyArray = templateKey.split(' '); // E.g., "0 $Z" -> ["0", "$Z"]
-            const sortID = Number(templateKeyArray?.[0]); // Sort ID of the template
-            const authorID = templateKeyArray?.[1] || '0'; // User ID of the person who exported the template
-            const displayName = templateValue.name || `Template ${sortID || ''}`; // Display name of the template
-            //const coords = templateValue?.coords?.split(',').map(Number); // "1,2,3,4" -> [1, 2, 3, 4]
-  
-            const pixelCount = {
-              total: templateValue.pixels?.total,
-              colors: new Map(Object.entries(templateValue.pixels?.colors || {}).map(([key, value]) => [Number(key), value]))
-            };
-  
-            const tilesbase64 = templateValue.tiles;
-            const templateTiles = {}; // Stores the template bitmap tiles for each tile.
-            const templateTiles32 = {}; // Stores the template Uint32Array tiles for each tile.
-  
-            const actualTileSize = tileSize * drawMult;
-  
-            for (const tile in tilesbase64) {
-              console.debug(`%c${this.name}%c: Tile in template (%c${templateKey}%c): `, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET, tile);
-              if (tilesbase64.hasOwnProperty(tile)) {
-                const encodedTemplateBase64 = tilesbase64[tile];
-                const templateUint8Array = base64ToUint8(encodedTemplateBase64); // Base 64 -> Uint8Array
-  
-                const templateBlob = new Blob([templateUint8Array], { type: "image/png" }); // Uint8Array -> Blob
-                const templateBitmap = await createImageBitmap(templateBlob) // Blob -> Bitmap
-                templateTiles[tile] = templateBitmap;
-  
-                // Converts to Uint32Array
-                const canvas = new OffscreenCanvas(actualTileSize, actualTileSize);
-                const context = canvas.getContext('2d');
-                context.drawImage(templateBitmap, 0, 0);
-                const imageData = context.getImageData(0, 0, templateBitmap.width, templateBitmap.height);
-                templateTiles32[tile] = new Uint32Array(imageData.data.buffer);
-              }
-            }
-  
-            // Creates a new Template class instance
-            const template = new Template({
-              displayName: displayName,
-              sortID: sortID || templatesArray?.length || 0,
-              authorID: authorID || '',
-              scriptName: this.name,
-              //coords: coords,
-            });
-            template.pixelCount = pixelCount;
-            template.chunked = templateTiles;
-            template.chunked32 = templateTiles32;
-            
-            templatesArray.push(template);
-            console.debug(`%c${this.name}%c: Template Array after new template has been imported: `, consoleCSS.BLUE, consoleCSS.RESET, templatesArray);
-          }
-        }
-      }
-
-      return templatesArray;
+      this.windowMain.handleDisplayError(`Format de template ${schemaVersion} non pris en charge par Calquyt ${scriptVersion} : recrée le template depuis son image.`);
     }
   }
 

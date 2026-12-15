@@ -1,4 +1,5 @@
 import Overlay from "./Overlay";
+import { icons } from "./icons";
 import { localizeDate } from "./utils";
 
 /** Manages the credits window for Calquyt.
@@ -97,23 +98,23 @@ export default class WindowCredits extends Overlay {
     // Creates a new credits window
     this.window = this.addDiv({'id': this.windowID, 'class': 'bm-window', 'style': `${startingPosition} z-index: ${9000 + drawDepthNew};`, 'data-draw-depth': drawDepthNew})
       .addDragbar()
-        .addButton({'class': 'bm-button-circle', 'textContent': wStartsExp ? '▼' : '▶', 'aria-label': wStartsExp ? 'Minimize window "Credits"' : 'Unminimize window "Credits"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.chevron, 'aria-label': wStartsExp ? 'Minimize window "Credits"' : 'Unminimize window "Credits"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
           button.onclick = () => instance.handleMinimization(button);
           button.ontouchend = () => {button.click()}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
         .addDiv(undefined, (instance, div) => {
           if (!wStartsExp) { // If we start collapsed, add the dragbar header
-            instance.addHeader(1, {'textContent': 'Credits'}).buildElement();
+            instance.addHeader(1, {'textContent': 'Crédits'}).buildElement();
           }
         }).buildElement() // Contains the minimized h1 element
-        .addButton({'class': 'bm-button-circle', 'textContent': '✖', 'aria-label': 'Close window "Credits"'}, (instance, button) => {
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.close, 'aria-label': 'Fermer la fenêtre Crédits'}, (instance, button) => {
           button.onclick = () => {document.querySelector(`#${this.windowID}`)?.remove();};
           button.ontouchend = () => {button.click();}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
       .buildElement()
       .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Credits'}).buildElement()
+          .addHeader(1, {'textContent': 'Crédits'}).buildElement()
         .buildElement()
         .addHr().buildElement()
         .addDiv({'class': 'bm-container bm-scrollable'})
@@ -123,7 +124,7 @@ export default class WindowCredits extends Overlay {
           .addBr().buildElement()
           .addHr().buildElement()
           .addBr().buildElement()
-          .addSpan({'textContent': '"Calquyt" is a fork of the "Blue Marble" userscript, made by SwingTheVine.'}).buildElement()
+          .addSpan({'textContent': 'Calquyt est un fork du userscript Blue Marble, créé par SwingTheVine (licence MPL-2.0).'}).buildElement()
           .addBr().buildElement()
           .addSpan({'innerHTML': 'The <a href="https://bluemarble.lol/" target="_blank" rel="noopener noreferrer">Blue Marble Website</a> is made by <a href="https://github.com/crqch" target="_blank" rel="noopener noreferrer">crqch</a>.'}).buildElement()
           .addBr().buildElement()
@@ -131,7 +132,7 @@ export default class WindowCredits extends Overlay {
           .addBr().buildElement()
           .addSpan({'textContent': 'The favicon "Blue Marble" is owned by NASA. (The image of the Earth is owned by NASA)'}).buildElement()
           .addBr().buildElement()
-          .addSpan({'textContent': 'Special Thanks:'}).buildElement()
+          .addSpan({'textContent': 'Remerciements de SwingTheVine :'}).buildElement()
           .addUl()
             .addLi({'textContent': 'Espresso, Meqa, and Robot for moderating SwingTheVine\'s community.'}).buildElement()
             .addLi({'innerHTML': 'nof, <a href="https://github.com/TouchedByDarkness" target="_blank" rel="noopener noreferrer">darkness</a> for creating similar userscripts!'}).buildElement()
@@ -146,7 +147,7 @@ export default class WindowCredits extends Overlay {
             .addLi({'innerHTML': '<a href="https://thebluecorner.net" target="_blank" rel="noopener noreferrer">TheBlueCorner</a> for getting me interested in online pixel canvases!'}).buildElement()
           .buildElement()
           .addBr().buildElement()
-          .addSpan({'innerHTML': '<a href="https://ko-fi.com/swingthevine" target="_blank" rel="noopener noreferrer">Donators</a>:'}).buildElement()
+          .addSpan({'innerHTML': '<a href="https://ko-fi.com/swingthevine" target="_blank" rel="noopener noreferrer">Donateurs de Blue Marble</a> :'}).buildElement()
           .addUl()
             .addLi({'textContent': 'Soultree'}).buildElement()
             .addLi({'textContent': 'Espresso'}).buildElement()

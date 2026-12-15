@@ -1,4 +1,5 @@
 import Overlay from "./Overlay";
+import { icons } from "./icons";
 import Template from "./Template";
 import TemplateManager from "./templateManager";
 import { consoleCSS, consoleInfo, encodedToNumber, escapeHTML, getWplaceVersion, localizeDate, localizeNumber, sleep } from "./utils";
@@ -111,31 +112,31 @@ export default class WindowWizard extends Overlay {
       //   div.parentElement.appendChild(div); // When the window is clicked on, bring to top
       // }
     }).addDragbar()
-        .addButton({'class': 'bm-button-circle', 'textContent': wStartsExp ? '▼' : '▶', 'aria-label': wStartsExp ? 'Minimize window "Template Wizard"' : 'Unminimize window "Template Wizard"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.chevron, 'aria-label': wStartsExp ? 'Minimize window "Template Wizard"' : 'Unminimize window "Template Wizard"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
           button.onclick = () => instance.handleMinimization(button);
           button.ontouchend = () => {button.click()}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
         .addDiv(undefined, (instance, div) => {
           if (!wStartsExp) { // If we start collapsed, add the dragbar header
-            instance.addHeader(1, {'textContent': 'Template Wizard'}).buildElement();
+            instance.addHeader(1, {'textContent': 'Templates'}).buildElement();
           }
         }).buildElement() // Contains the minimized h1 element
-        .addButton({'class': 'bm-button-circle', 'textContent': '✖', 'aria-label': 'Close window "Template Wizard"'}, (instance, button) => {
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.close, 'aria-label': 'Fermer la fenêtre Templates'}, (instance, button) => {
           button.onclick = () => {document.querySelector(`#${this.windowID}`)?.remove();};
           button.ontouchend = () => {button.click();}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
       .buildElement()
       .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Template Wizard'}).buildElement()
+          .addHeader(1, {'textContent': 'Templates'}).buildElement()
         .buildElement()
         .addHr().buildElement()
         .addDiv({'class': 'bm-container'})
-          .addHeader(2, {'textContent': 'Status'}).buildElement()
-          .addP({'id': 'bm-wizard-status', 'textContent': 'Loading template storage status...'}).buildElement()
+          .addHeader(2, {'textContent': 'Stockage'}).buildElement()
+          .addP({'id': 'bm-wizard-status', 'textContent': 'Lecture du stockage des templates…'}).buildElement()
         .buildElement()
         .addDiv({'class': 'bm-container bm-scrollable'})
-          .addHeader(2, {'textContent': 'Detected templates:'}).buildElement()
+          .addHeader(2, {'textContent': 'Templates enregistrés :'}).buildElement()
           // Detected templates will show up here
         .buildElement()
       .buildElement()
@@ -196,7 +197,7 @@ export default class WindowWizard extends Overlay {
     const buttonOptions = new Overlay(this.name, this.version);
     if (this.schemaHealth != 'Dead') {
       buttonOptions.addDiv({'class': 'bm-container bm-flex-center bm-center-vertically', 'style': 'gap: 1.5ch;'})
-        buttonOptions.addButton({'textContent': 'Download all templates'}, (instance, button) => {
+        buttonOptions.addButton({'textContent': 'Télécharger tous les templates'}, (instance, button) => {
           button.onclick = () => {
             button.disabled = true;
             this.templateManager.downloadAllTemplatesFromStorage().then(() => {
@@ -208,7 +209,7 @@ export default class WindowWizard extends Overlay {
     }
     // If the schema health is Poor or Bad, then show update option
     if ((this.schemaHealth == 'Poor') || (this.schemaHealth == 'Bad')) {
-      buttonOptions.addButton({'textContent': `Update template storage to ${this.schemaVersionBleedingEdge}`}, (instance, button) => {
+      buttonOptions.addButton({'textContent': `Mettre le stockage au format ${this.schemaVersionBleedingEdge}`}, (instance, button) => {
         button.onclick = () => {
 
           button.disabled = true; // Disables the button
@@ -272,9 +273,9 @@ export default class WindowWizard extends Overlay {
             .buildElement()
             .addDiv({'class': 'bm-flex-center bm-wizard-template-container-flavor'})
               .addHeader(3, {'textContent': displayName}).buildElement()
-              .addSpan({'textContent': `Uploaded by user #${authorIDLocalized}`}).buildElement()
-              .addSpan({'textContent': `Coordinates: ${coords?.join(', ') ?? 'MissingNo.'}`}).buildElement()
-              .addSpan({'textContent': `Total Pixels: ${totalPixelCountLocalized}`}).buildElement()
+              .addSpan({'textContent': `Ajouté par le joueur #${authorIDLocalized}`}).buildElement()
+              .addSpan({'textContent': `Coordonnées : ${coords?.join(', ') ?? 'inconnues'}`}).buildElement()
+              .addSpan({'textContent': `Pixels : ${totalPixelCountLocalized}`}).buildElement()
             .buildElement()
           .buildElement()
         }
@@ -303,12 +304,12 @@ export default class WindowWizard extends Overlay {
       const loadingScreen = new Overlay(this.name, this.version);
       loadingScreen.addDiv({'class': 'bm-container'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Template Wizard'}).buildElement()
+          .addHeader(1, {'textContent': 'Templates'}).buildElement()
         .buildElement()
         .addHr().buildElement()
         .addDiv({'class': 'bm-container'})
-          .addHeader(2, {'textContent': 'Status'}).buildElement()
-          .addP({'textContent': 'Updating template storage. Please wait...'}).buildElement()
+          .addHeader(2, {'textContent': 'Stockage'}).buildElement()
+          .addP({'textContent': 'Mise à jour du stockage des templates…'}).buildElement()
         .buildElement()
       .buildElement().buildOverlay(windowContent);
     }

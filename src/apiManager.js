@@ -65,7 +65,7 @@ export default class ApiManager {
           if (dataJSON['status'] && dataJSON['status']?.toString()[0] != '2') {
             // The server is probably down (NOT a 2xx status)
             
-            overlay.handleDisplayError(`You are not logged in or Wplace is offline!\nCould not fetch userdata.`);
+            overlay.handleDisplayError(`Impossible de lire ton compte : tu n'es pas connecté, ou wplace est hors ligne.`);
             return; // Returns early to avoid displaying null userdata
           }
 
@@ -94,8 +94,8 @@ export default class ApiManager {
           }
 
           // Updates displayed droplet information
-          overlay.updateInnerHTML('bm-user-droplets', `Droplets: <b>${localizeNumber(dataJSON['droplets'])}</b>`); // Updates the text content of the droplets field
-          overlay.updateInnerHTML('bm-user-nextlevel', `Next level in <b>${localizeNumber(nextLevelPixels)}</b> pixel${nextLevelPixels == 1 ? '' : 's'}`); // Updates the text content of the next level field
+          overlay.updateInnerHTML('bm-user-droplets', `<b>${localizeNumber(dataJSON['droplets'])}</b> gouttes`); // Updates the text content of the droplets field
+          overlay.updateInnerHTML('bm-user-nextlevel', `Niveau suivant dans <b>${localizeNumber(nextLevelPixels)}</b> pixel${nextLevelPixels == 1 ? '' : 's'}`); // Updates the text content of the next level field
           break;
 
         case 'pixel': // Request to retrieve pixel data
@@ -109,11 +109,16 @@ export default class ApiManager {
 
           // Don't save the coords if there are previous coords that could be used
           if (this.coordsTilePixel.length && (!coordsTileIsValid || !coordsPixelIsValid)) {
-            overlay.handleDisplayError(`Coordinates are malformed!\nDid you try clicking the canvas first?\nReceived: ${coordsTile?.[0]}, ${coordsTile?.[1]}, ${coordsPixel?.[0]}, ${coordsPixel?.[1]}`);
+            overlay.handleDisplayError(`Coordonnées du pixel cliqué illisibles (${coordsTile?.[0]}, ${coordsTile?.[1]}, ${coordsPixel?.[0]}, ${coordsPixel?.[1]}) : clique un autre pixel.`);
             return; // Returns early
           }
           
           this.coordsTilePixel = [...coordsTile, ...coordsPixel]; // Combines the two arrays such that [x, y, x, y]
+
+          // Unlocked calque: the clicked pixel becomes its top left corner
+          if (!this.templateManager?.calqueLocked && this.templateManager?.getActiveTemplate?.()) {
+            overlay.placeCalqueAt?.(this.coordsTilePixel.map(Number));
+          }
           
           const displayTP = serverTPtoDisplayTP(coordsTile, coordsPixel); // Retrieves the coordinates that Wplace displays for this region
 

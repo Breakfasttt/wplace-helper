@@ -4,7 +4,7 @@
 #bm-window-filter p svg {
   display: inline;
   height: 1em;
-  fill: white;
+  fill: currentColor;
 }
 
 /* Filter flex */
@@ -20,17 +20,18 @@
 #bm-window-filter .bm-filter-color {
   width: fit-content;
   max-width: 35ch;
-  background-color: rgba(21, 48, 99, 0.9);
-  border-radius: 1em;
-  padding: 0.5em;
-  gap: 1ch;
-  transition: background-color 0.3s ease;
+  background-color: var(--bm-board);
+  border: 2px solid var(--bm-ink);
+  border-radius: 4px;
+  padding: 8px;
+  gap: 8px;
+  transition: background-color 0.15s ease;
 }
 
 /* Filter color on hover */
 #bm-window-filter .bm-filter-color:hover,
 #bm-window-filter.bm-filter-color:focus-within {
-  background-color: rgba(17, 40, 85, 0.9);
+  background-color: var(--bm-board-sunk);
 }
 
 /* Filter window container for RGB color display */
@@ -109,6 +110,7 @@
   width: auto;
   margin: 0;
   padding: 0;
+  border: 0;
 }
 
 /* Filter window container for RGB color display in windowed mode */

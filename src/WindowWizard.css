@@ -12,16 +12,17 @@
 #bm-wizard-tlist > .bm-container {
   width: 100%;
   justify-content: flex-start;
-  background-color: rgba(21, 48, 99, 0.9);
-  border-radius: 1em;
-  padding: 0.5em;
-  transition: background-color 0.3s ease;
+  background-color: var(--bm-board);
+  border: 2px solid var(--bm-ink);
+  border-radius: 4px;
+  padding: 8px;
+  transition: background-color 0.15s ease;
 }
 
 /* Wizard template card on hover/focus */
 #bm-wizard-tlist > .bm-container:hover,
 #bm-wizard-tlist > .bm-container:focus-within {
-  background-color: rgba(17, 40, 85, 0.9);
+  background-color: var(--bm-board-sunk);
 }
 
 /* Wizard template card image container */

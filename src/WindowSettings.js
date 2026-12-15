@@ -1,4 +1,5 @@
 import Overlay from "./Overlay";
+import { icons } from "./icons";
 
 /** The overlay builder for the settings window in Calquyt.
  * The logic for this window is managed in {@link SettingsManager}
@@ -80,17 +81,17 @@ export default class WindowSettings extends Overlay {
 
     this.window = this.addDiv({'id': this.windowID, 'class': 'bm-window', 'style': `${startingPosition} z-index: ${9000 + drawDepthNew};`, 'data-draw-depth': drawDepthNew})
       .addDragbar()
-        .addButton({'class': 'bm-button-circle', 'textContent': wStartsExp ? '▼' : '▶', 'aria-label': wStartsExp ? 'Minimize window "Settings"' : 'Unminimize window "Settings"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.chevron, 'aria-label': wStartsExp ? 'Minimize window "Settings"' : 'Unminimize window "Settings"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
           button.onclick = () => instance.handleMinimization(button);
           button.ontouchend = () => {button.click()}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
         .addDiv(undefined, (instance, div) => {
           if (!wStartsExp) { // If we start collapsed, add the dragbar header
-            instance.addHeader(1, {'textContent': 'Settings'}).buildElement();
+            instance.addHeader(1, {'textContent': 'Réglages'}).buildElement();
           }
         }).buildElement() // Contains the minimized h1 element
         .addDiv({'class': 'bm-flex-center'})
-          .addButton({'class': 'bm-button-circle', 'textContent': '✖', 'aria-label': 'Close window "Color Filter"'}, (instance, button) => {
+          .addButton({'class': 'bm-button-circle', 'innerHTML': icons.close, 'aria-label': 'Fermer la fenêtre Réglages'}, (instance, button) => {
             button.onclick = () => {document.querySelector(`#${this.windowID}`)?.remove();};
             button.ontouchend = () => {button.click();}; // Needed only to negate weird interaction with dragbar
           }).buildElement()
@@ -98,10 +99,10 @@ export default class WindowSettings extends Overlay {
       .buildElement()
       .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Settings'}).buildElement()
+          .addHeader(1, {'textContent': 'Réglages'}).buildElement()
         .buildElement()
         .addHr().buildElement()
-        .addP({'textContent': 'Settings take 2 seconds to save.'}).buildElement()
+        .addP({'textContent': 'Les réglages s\'enregistrent en 2 secondes.'}).buildElement()
         .addDiv({'class': 'bm-container bm-scrollable'}, (instance, div) => {
           // Each category in the settings window
           this.buildHighlight();

@@ -1249,9 +1249,8 @@ export default class Overlay {
       const dragbarHeader1Text = dragbarHeader1.textContent;
       button.nextElementSibling.appendChild(dragbarHeader1);
       
-      button.textContent = '▶'; // Swap button icon
-      button.dataset['buttonStatus'] = 'collapsed'; // Swap button status tracker
-      button.ariaLabel = `Unminimize window "${dragbarHeader1Text}"`; // Screen reader label
+      button.dataset['buttonStatus'] = 'collapsed'; // Swap button status tracker (the chevron rotates in CSS)
+      button.ariaLabel = `Déplier la fenêtre ${dragbarHeader1Text}`; // Screen reader label
     } else {
       // Else, the window is closed, and we want to open it
 
@@ -1272,9 +1271,8 @@ export default class Overlay {
         windowContent.removeEventListener('transitionend', handler); // Removes the event listener
       });
 
-      button.textContent = '▼'; // Swap button icon
-      button.dataset['buttonStatus'] = 'expanded'; // Swap button status tracker
-      button.ariaLabel = `Minimize window "${dragbarHeader1Text}"`; // Screen reader label
+      button.dataset['buttonStatus'] = 'expanded'; // Swap button status tracker (the chevron rotates in CSS)
+      button.ariaLabel = `Réduire la fenêtre ${dragbarHeader1Text}`; // Screen reader label
     }
   }
 
@@ -1518,7 +1516,7 @@ export default class Overlay {
   handleDisplayStatus(text) {
     const consoleInfo = console.info; // Creates a copy of the console.info function
     consoleInfo(`${this.name}: ${text}`); // Outputs something like "ScriptName: text" as an info message to the console
-    this.updateInnerHTML(this.outputStatusId, 'Status: ' + text, true); // Update output Status box
+    this.updateInnerHTML(this.outputStatusId, text, true); // Update output Status box
   }
 
   /** Handles error display.
@@ -1530,6 +1528,6 @@ export default class Overlay {
   handleDisplayError(text) {
     const consoleError = console.error; // Creates a copy of the console.error function
     consoleError(`${this.name}: ${text}`); // Outputs something like "ScriptName: text" as an error message to the console
-    this.updateInnerHTML(this.outputStatusId, 'Error: ' + text, true); // Update output Status box
+    this.updateInnerHTML(this.outputStatusId, 'Erreur : ' + text, true); // Update output Status box
   }
 }

@@ -220,37 +220,37 @@ export default class SettingsManager extends WindowSettings {
 
     // Constructs the category and adds it to the window
     this.window = this.addDiv({'class': 'bm-container'})
-      .addHeader(2, {'textContent': 'Pixel Highlight'}).buildElement()
+      .addHeader(2, {'textContent': 'Marquage des pixels'}).buildElement()
       .addHr().buildElement()
       .addDiv({'class': 'bm-container', 'style': 'margin-left: 1.5ch;'})
-        .addCheckbox({'textContent': 'Highlight transparent pixels'}, (instance, label, checkbox) => {
+        .addCheckbox({'textContent': 'Marquer aussi les pixels vides'}, (instance, label, checkbox) => {
           checkbox.checked = !this.userSettings?.flags?.includes('hl-noTrans'); // Makes the checkbox match the last stored user setting
           checkbox.onchange = (event) => this.toggleFlag('hl-noTrans', !event.target.checked); // Forces the flag to be the opposite state as the checkbox. E.g. "Checked" means 'hl-noTrans' is false (does not exist).
         }).buildElement()
-        .addCheckbox({'textContent': 'Target rings when 30 or fewer pixels are left on a tile'}, (instance, label, checkbox) => {
+        .addCheckbox({'textContent': 'Anneaux de ciblage quand il reste 30 pixels ou moins sur une tuile'}, (instance, label, checkbox) => {
           checkbox.checked = !this.userSettings?.flags?.includes('rg-off'); // Rings are on unless 'rg-off' is set
           checkbox.onchange = (event) => this.toggleFlag('rg-off', !event.target.checked);
         }).buildElement()
-        .addP({'id': 'bm-highlight-preset-label', 'textContent': 'Choose a preset:', 'style': 'font-weight: 700;'}).buildElement()
+        .addP({'id': 'bm-highlight-preset-label', 'textContent': 'Forme :', 'style': 'font-weight: 700;'}).buildElement()
         .addDiv({'class': 'bm-flex-center', 'role': 'group', 'aria-labelledby': 'bm-highlight-preset-label'})
           .addDiv({'class': 'bm-highlight-preset-container'})
-            .addSpan({'textContent': 'None'}).buildElement()
-            .addButton({'innerHTML': highlightPresetOff, 'aria-label': 'Preset "None"'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('None')}).buildElement()
+            .addSpan({'textContent': 'Carré'}).buildElement()
+            .addButton({'innerHTML': highlightPresetOff, 'aria-label': 'Forme : carré seul'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('None')}).buildElement()
           .buildElement()
           .addDiv({'class': 'bm-highlight-preset-container'})
-            .addSpan({'textContent': 'Cross'}).buildElement()
-            .addButton({'innerHTML': highlightPresetCross, 'aria-label': 'Preset "Cross Shape"'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('Cross')}).buildElement()
+            .addSpan({'textContent': 'Croix'}).buildElement()
+            .addButton({'innerHTML': highlightPresetCross, 'aria-label': 'Forme : croix +'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('Cross')}).buildElement()
           .buildElement()
           .addDiv({'class': 'bm-highlight-preset-container'})
-            .addSpan({'textContent': 'X'}).buildElement()
-            .addButton({'innerHTML': '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M0,0H1V1H0ZM2,0H3V1H2ZM0,2H1V3H0ZM2,2H3V3H2Z" fill="brown"/><path d="M1,1H2V2H1Z" fill="#2f4f4f"/></svg>', 'aria-label': 'Preset "X Shape"'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('X')}).buildElement()
+            .addSpan({'textContent': 'X rouge'}).buildElement()
+            .addButton({'innerHTML': '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M0,0H1V1H0ZM2,0H3V1H2ZM0,2H1V3H0ZM2,2H3V3H2Z" fill="brown"/><path d="M1,1H2V2H1Z" fill="#2f4f4f"/></svg>', 'aria-label': 'Forme : croix X rouge'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('X')}).buildElement()
           .buildElement()
           .addDiv({'class': 'bm-highlight-preset-container'})
-            .addSpan({'textContent': 'Full'}).buildElement()
-            .addButton({'innerHTML': highlightPresetOff.replace('#fff', '#2f4f4f'), 'aria-label': 'Preset "Full Template"'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('Full')}).buildElement()
+            .addSpan({'textContent': 'Plein'}).buildElement()
+            .addButton({'innerHTML': highlightPresetOff.replace('#fff', '#2f4f4f'), 'aria-label': 'Forme : pixel plein'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('Full')}).buildElement()
           .buildElement()
         .buildElement()
-        .addP({'id': 'bm-highlight-grid-label', 'textContent': 'Create a custom pattern:', 'style': 'font-weight: 700;'}).buildElement()
+        .addP({'id': 'bm-highlight-grid-label', 'textContent': 'Forme personnalisée :', 'style': 'font-weight: 700;'}).buildElement()
         .addDiv({'class': 'bm-highlight-grid', 'role': 'group', 'aria-labelledby': 'bm-highlight-grid-label'});
           // We leave this open so we can add buttons
 
@@ -266,7 +266,7 @@ export default class SettingsManager extends WindowSettings {
               }
               this.window = this.addButton({
                 'data-status': buttonStateName,
-                'aria-label': `Sub-pixel ${buttonStateName.toLowerCase()}`
+                'aria-label': `Sous-pixel : ${{'Disabled': 'vide', 'Incorrect': 'rouge', 'Template': 'couleur du template'}[buttonStateName] ?? buttonStateName}`
               }, (instance, button) => {
                 button.onclick = () => this.#updateHighlightSettings(button, [buttonX, buttonY])
               }).buildElement();
@@ -824,11 +824,11 @@ export default class SettingsManager extends WindowSettings {
       .addHeader(2, {'textContent': 'Template'}).buildElement()
       .addHr().buildElement()
       .addDiv({'class': 'bm-container', 'style': 'margin-left: 1.5ch;'})
-        .addCheckbox({'textContent': 'Template creation should skip transparent tiles'}, (instance, label, checkbox) => {
+        .addCheckbox({'textContent': 'Ignorer les tuiles transparentes à la création'}, (instance, label, checkbox) => {
           checkbox.checked = !this.userSettings?.flags?.includes('hl-noSkip'); // Makes the checkbox match the last stored user setting
           checkbox.onchange = (event) => this.toggleFlag('hl-noSkip', !event.target.checked); // If the user wants to skip, then the checkbox is NOT checked
         }).buildElement()
-        .addCheckbox({'innerHTML': 'Experimental: Template creation should <em>aggressively</em> skip transparent tiles'}, (instance, label, checkbox) => {
+        .addCheckbox({'innerHTML': 'Expérimental : ignorer <em>agressivement</em> les tuiles transparentes'}, (instance, label, checkbox) => {
           checkbox.checked = this.userSettings?.flags?.includes('hl-agSkip'); // Makes the checkbox match the last stored user setting
           checkbox.onchange = (event) => this.toggleFlag('hl-agSkip', event.target.checked); // If the user wants to aggressively skip, then the checkbox is checked
         }).buildElement()

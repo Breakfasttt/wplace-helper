@@ -1,4 +1,5 @@
 import ConfettiManager from "./confettiManager";
+import { icons } from "./icons";
 import Overlay from "./Overlay";
 import SettingsManager from "./settingsManager";
 import { calculateRelativeLuminance, consoleCSS, consoleWarn, localizeDate, localizeNumber, localizePercent, rgbToHex } from "./utils";
@@ -158,17 +159,17 @@ export default class WindowFilter extends Overlay {
       //   div.parentElement.appendChild(div); // When the window is clicked on, bring to top
       // }
     }).addDragbar()
-        .addButton({'class': 'bm-button-circle', 'textContent': wStartsExp ? '▼' : '▶', 'aria-label': wStartsExp ? 'Minimize window "Color Filter"' : 'Unminimize window "Color Filter"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.chevron, 'aria-label': wStartsExp ? 'Minimize window "Color Filter"' : 'Unminimize window "Color Filter"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
           button.onclick = () => instance.handleMinimization(button);
           button.ontouchend = () => {button.click()}; // Needed only to negate weird interaction with dragbar
         }).buildElement()
         .addDiv(undefined, (instance, div) => {
           if (!wStartsExp) { // If we start collapsed, add the dragbar header
-            instance.addHeader(1, {'textContent': 'Color Filter'}).buildElement();
+            instance.addHeader(1, {'textContent': 'Couleurs'}).buildElement();
           }
         }).buildElement() // Contains the minimized h1 element
         .addDiv({'class': 'bm-flex-center'})
-          .addButton({'class': 'bm-button-circle', 'textContent': '🗗', 'aria-label': 'Switch to windowed mode for "Color Filter"'}, (instance, button) => {
+          .addButton({'class': 'bm-button-circle', 'innerHTML': icons.restore, 'aria-label': 'Passer la fenêtre Couleurs en mode réduit'}, (instance, button) => {
             button.onclick = () => {
               document.querySelector(`#${this.windowID}`)?.remove();
               this.isWindowedMode = true;
@@ -176,7 +177,7 @@ export default class WindowFilter extends Overlay {
             };
             button.ontouchend = () => {button.click();}; // Needed only to negate weird interaction with dragbar
           }).buildElement()
-          .addButton({'class': 'bm-button-circle', 'textContent': '✖', 'aria-label': 'Close window "Color Filter"'}, (instance, button) => {
+          .addButton({'class': 'bm-button-circle', 'innerHTML': icons.close, 'aria-label': 'Fermer la fenêtre Couleurs'}, (instance, button) => {
             button.onclick = () => {document.querySelector(`#${this.windowID}`)?.remove();};
             button.ontouchend = () => {button.click();}; // Needed only to negate weird interaction with dragbar
           }).buildElement()
@@ -184,68 +185,68 @@ export default class WindowFilter extends Overlay {
       .buildElement()
       .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Color Filter'}).buildElement()
+          .addHeader(1, {'textContent': 'Couleurs'}).buildElement()
         .buildElement()
         .addHr().buildElement()
         .addDiv({'class': 'bm-container bm-flex-between bm-center-vertically', 'style': 'gap: 1.5ch;'})
-          .addButton({'textContent': 'Hide All Colors'}, (instance, button) => {
+          .addButton({'textContent': 'Masquer toutes les couleurs'}, (instance, button) => {
             button.onclick = () => this.#selectColorList(false);
           }).buildElement()
-          .addButton({'textContent': 'Refresh Data'}, (instance, button) => {
+          .addButton({'textContent': 'Actualiser'}, (instance, button) => {
             button.onclick = () => {
               button.disabled = true;
               this.updateColorList();
               button.disabled = false;
             };
           }).buildElement()
-          .addButton({'textContent': 'Show All Colors'}, (instance, button) => {
+          .addButton({'textContent': 'Afficher toutes les couleurs'}, (instance, button) => {
             button.onclick = () => this.#selectColorList(true);
           }).buildElement()
         .buildElement()
         .addDiv({'class': 'bm-container bm-scrollable'})
           .addDiv({'class': 'bm-container', 'style': 'margin-left: 2.5ch; margin-right: 2.5ch;'})
             .addDiv({'class': 'bm-container'})
-              .addSpan({'id': 'bm-filter-tile-load', 'innerHTML': '<b>Tiles Loaded:</b> 0 / ???'}).buildElement()
+              .addSpan({'id': 'bm-filter-tile-load', 'innerHTML': '<b>Tuiles vues :</b> 0 / ?'}).buildElement()
               .addBr().buildElement()
-              .addSpan({'id': 'bm-filter-tot-correct', 'innerHTML': '<b>Correct Pixels:</b> ???'}).buildElement()
+              .addSpan({'id': 'bm-filter-tot-correct', 'innerHTML': '<b>Pixels justes :</b> ?'}).buildElement()
               .addBr().buildElement()
-              .addSpan({'id': 'bm-filter-tot-total', 'innerHTML': '<b>Total Pixels:</b> ???'}).buildElement()
+              .addSpan({'id': 'bm-filter-tot-total', 'innerHTML': '<b>Pixels au total :</b> ?'}).buildElement()
               .addBr().buildElement()
-              .addSpan({'id': 'bm-filter-tot-remaining', 'innerHTML': '<b>Complete:</b> ??? (???)'}).buildElement()
+              .addSpan({'id': 'bm-filter-tot-remaining', 'innerHTML': '<b>Restants :</b> ?'}).buildElement()
               .addBr().buildElement()
-              .addSpan({'id': 'bm-filter-tot-completed', 'innerHTML': '??? ???'}).buildElement()
+              .addSpan({'id': 'bm-filter-tot-completed', 'innerHTML': ''}).buildElement()
             .buildElement()
             .addDiv({'class': 'bm-container'})
-              .addP({'innerHTML': `Press the 🗗 button to make this window smaller. Colors with the icon ${this.eyeOpen.replace('<svg', '<svg aria-label="Eye Open"')} will be shown on the canvas. Colors with the icon ${this.eyeClosed.replace('<svg', '<svg aria-label="Eye Closed"')} will not be shown on the canvas. The "Hide All Colors" and "Show All Colors" buttons only apply to colors that display in the list below. The amount of correct pixels is dependent on how many tiles of the template you have loaded since you last opened Wplace.live. If all tiles have been loaded, then the "correct pixel" count is accurate.`}).buildElement()
+              .addP({'innerHTML': `Le bouton « fenêtre » en haut réduit cette fenêtre. Les couleurs marquées ${this.eyeOpen.replace('<svg', '<svg aria-label="œil ouvert"')} sont affichées sur la carte, celles marquées ${this.eyeClosed.replace('<svg', '<svg aria-label="œil fermé"')} sont masquées. « Masquer » et « Afficher toutes les couleurs » ne touchent que les couleurs de la liste ci-dessous. Les pixels justes ne sont comptés que sur les tuiles vues depuis l'ouverture de wplace : quand toutes les tuiles sont vues, le compte est exact.`}).buildElement()
             .buildElement()
             .addHr().buildElement()
             .addForm({'class': 'bm-container'})
               .addFieldset()
-                .addLegend({'textContent': 'Sort Options:', 'style': 'font-weight: 700;'}).buildElement()
+                .addLegend({'textContent': 'Tri :', 'style': 'font-weight: 700;'}).buildElement()
                 .addDiv({'class': 'bm-container'})
-                  .addSelect({'id': 'bm-filter-sort-primary', 'name': 'sortPrimary', 'textContent': 'I want to view '})
-                    .addOption({'value': 'id', 'textContent': 'color IDs'}).buildElement()
-                    .addOption({'value': 'name', 'textContent': 'color names'}).buildElement()
-                    .addOption({'value': 'premium', 'textContent': 'premium colors'}).buildElement()
-                    .addOption({'value': 'percent', 'textContent': 'percentage'}).buildElement()
-                    .addOption({'value': 'correct', 'textContent': 'correct pixels'}).buildElement()
-                    .addOption({'value': 'incorrect', 'textContent': 'incorrect pixels'}).buildElement()
-                    .addOption({'value': 'total', 'textContent': 'total pixels'}).buildElement()
+                  .addSelect({'id': 'bm-filter-sort-primary', 'name': 'sortPrimary', 'textContent': 'Trier par '})
+                    .addOption({'value': 'id', 'textContent': 'numéro de couleur'}).buildElement()
+                    .addOption({'value': 'name', 'textContent': 'nom de couleur'}).buildElement()
+                    .addOption({'value': 'premium', 'textContent': 'couleurs premium'}).buildElement()
+                    .addOption({'value': 'percent', 'textContent': 'pourcentage'}).buildElement()
+                    .addOption({'value': 'correct', 'textContent': 'pixels justes'}).buildElement()
+                    .addOption({'value': 'incorrect', 'textContent': 'pixels restants'}).buildElement()
+                    .addOption({'value': 'total', 'textContent': 'pixels au total'}).buildElement()
                   .buildElement()
-                  .addSelect({'id': 'bm-filter-sort-secondary', 'name': 'sortSecondary', 'textContent': ' in '})
-                    .addOption({'value': 'ascending', 'textContent': 'ascending'}).buildElement()
-                    .addOption({'value': 'descending', 'textContent': 'descending'}).buildElement()
+                  .addSelect({'id': 'bm-filter-sort-secondary', 'name': 'sortSecondary', 'textContent': ', ordre '})
+                    .addOption({'value': 'ascending', 'textContent': 'croissant'}).buildElement()
+                    .addOption({'value': 'descending', 'textContent': 'décroissant'}).buildElement()
                   .buildElement()
-                  .addSpan({'textContent': ' order.'}).buildElement()
+                  .addSpan({'textContent': '.'}).buildElement()
                 .buildElement()
                 .addDiv({'class': 'bm-container'})
-                  .addCheckbox({'id': 'bm-filter-show-unused', 'name': 'showUnused', 'textContent': 'Show unused colors'}, (instance, label, checkbox) => {
+                  .addCheckbox({'id': 'bm-filter-show-unused', 'name': 'showUnused', 'textContent': 'Afficher les couleurs absentes du template'}, (instance, label, checkbox) => {
                     checkbox.checked = this.showUnused;
                   }).buildElement()
                 .buildElement()
               .buildElement()
               .addDiv({'class': 'bm-container'})
-                .addButton({'textContent': 'Sort Colors', 'type': 'submit'}, (instance, button) => {
+                .addButton({'textContent': 'Trier', 'type': 'submit'}, (instance, button) => {
                   button.onclick = (event) => {
                     event.preventDefault(); // Stop default form submission
 
@@ -286,11 +287,11 @@ export default class WindowFilter extends Overlay {
     this.#sortColorList(this.sortPrimary, this.sortSecondary, this.showUnused);
 
     // Displays some template statistics to the user
-    this.updateInnerHTML('#bm-filter-tile-load', `<b>Tiles Loaded:</b> ${localizeNumber(this.tilesLoadedTotal)} / ${localizeNumber(this.tilesTotal)}`);
-    this.updateInnerHTML('#bm-filter-tot-correct', `<b>Correct Pixels:</b> ${localizeNumber(this.allPixelsCorrectTotal)}`);
-    this.updateInnerHTML('#bm-filter-tot-total', `<b>Total Pixels:</b> ${localizeNumber(this.allPixelsTotal)}`);
-    this.updateInnerHTML('#bm-filter-tot-remaining', `<b>Remaining:</b> ${localizeNumber((this.allPixelsTotal || 0) - (this.allPixelsCorrectTotal || 0))} (${localizePercent(((this.allPixelsTotal || 0) - (this.allPixelsCorrectTotal || 0)) / (this.allPixelsTotal || 1))})`);
-    this.updateInnerHTML('#bm-filter-tot-completed', `<b>Completed at:</b> <time datetime="${this.timeRemaining.toISOString().replace(/\.\d{3}Z$/, 'Z')}">${this.timeRemainingLocalized}</time>`);
+    this.updateInnerHTML('#bm-filter-tile-load', `<b>Tuiles vues :</b> ${localizeNumber(this.tilesLoadedTotal)} / ${localizeNumber(this.tilesTotal)}`);
+    this.updateInnerHTML('#bm-filter-tot-correct', `<b>Pixels justes :</b> ${localizeNumber(this.allPixelsCorrectTotal)}`);
+    this.updateInnerHTML('#bm-filter-tot-total', `<b>Pixels au total :</b> ${localizeNumber(this.allPixelsTotal)}`);
+    this.updateInnerHTML('#bm-filter-tot-remaining', `<b>Restants :</b> ${localizeNumber((this.allPixelsTotal || 0) - (this.allPixelsCorrectTotal || 0))} (${localizePercent(((this.allPixelsTotal || 0) - (this.allPixelsCorrectTotal || 0)) / (this.allPixelsTotal || 1))})`);
+    this.updateInnerHTML('#bm-filter-tot-completed', `<b>Fini vers :</b> <time datetime="${this.timeRemaining.toISOString().replace(/\.\d{3}Z$/, 'Z')}">${this.timeRemainingLocalized}</time>`);
   }
 
   /** Spawns a windowed Color Filter window.
@@ -342,7 +343,7 @@ export default class WindowFilter extends Overlay {
     // Creates a new windowed color filter window
     this.window = this.addDiv({'id': this.windowID, 'class': 'bm-window bm-windowed', 'style': `${startingPosition} z-index: ${9000 + drawDepthNew};`, 'data-draw-depth': drawDepthNew})
       .addDragbar()
-        .addButton({'class': 'bm-button-circle', 'textContent': wStartsExp ? '▼' : '▶', 'aria-label': wStartsExp ? 'Minimize window "Color Filter"' : 'Unminimize window "Color Filter"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
+        .addButton({'class': 'bm-button-circle', 'innerHTML': icons.chevron, 'aria-label': wStartsExp ? 'Minimize window "Color Filter"' : 'Unminimize window "Color Filter"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
           button.onclick = () => {
             const windowedColorTotals = document.querySelector('#bm-filter-windowed-color-totals');
             if (windowedColorTotals) {
@@ -356,12 +357,12 @@ export default class WindowFilter extends Overlay {
           if (wStartsExp) {
             instance.addSpan({'id': 'bm-filter-windowed-color-totals', 'class': 'bm-dragbar-text', 'style': 'font-weight: 700;'}).buildElement() // Contains correct / total pixel values
           } else {
-            instance.addHeader(1, {'textContent': 'Color Filter'}).buildElement();
+            instance.addHeader(1, {'textContent': 'Couleurs'}).buildElement();
           }
         })
         .buildElement() 
         .addDiv({'class': 'bm-flex-center'})
-          .addButton({'class': 'bm-button-circle', 'textContent': '🗖', 'aria-label': 'Switch to fullscreen mode for "Color Filter"'}, (instance, button) => {
+          .addButton({'class': 'bm-button-circle', 'innerHTML': icons.maximize, 'aria-label': 'Passer la fenêtre Couleurs en plein écran'}, (instance, button) => {
             button.onclick = () => {
               document.querySelector(`#${this.windowID}`)?.remove();
               this.isWindowedMode = false;
@@ -369,7 +370,7 @@ export default class WindowFilter extends Overlay {
             };
             button.ontouchend = () => {button.click();}; // Needed only to negate weird interaction with dragbar
           }).buildElement()
-          .addButton({'class': 'bm-button-circle', 'textContent': '✖', 'aria-label': 'Close window "Color Filter"'}, (instance, button) => {
+          .addButton({'class': 'bm-button-circle', 'innerHTML': icons.close, 'aria-label': 'Fermer la fenêtre Couleurs'}, (instance, button) => {
             button.onclick = () => {document.querySelector(`#${this.windowID}`)?.remove();};
             button.ontouchend = () => {button.click();}; // Needed only to negate weird interaction with dragbar
           }).buildElement()
@@ -377,21 +378,21 @@ export default class WindowFilter extends Overlay {
       .buildElement()
       .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
         .addDiv({'class': 'bm-container bm-center-vertically'})
-          .addHeader(1, {'textContent': 'Color Filter'}).buildElement()
+          .addHeader(1, {'textContent': 'Couleurs'}).buildElement()
         .buildElement()
         .addHr().buildElement()
         .addDiv({'class': 'bm-container bm-flex-between bm-center-vertically', 'style': 'gap: 1.5ch;'})
-          .addButton({'textContent': 'None'}, (instance, button) => {
+          .addButton({'textContent': 'Aucune'}, (instance, button) => {
             button.onclick = () => this.#selectColorList(false);
           }).buildElement()
-          .addButton({'textContent': 'Refresh'}, (instance, button) => {
+          .addButton({'textContent': 'Actualiser'}, (instance, button) => {
             button.onclick = () => {
               button.disabled = true;
               this.updateColorList();
               button.disabled = false;
             };
           }).buildElement()
-          .addButton({'textContent': 'All'}, (instance, button) => {
+          .addButton({'textContent': 'Toutes'}, (instance, button) => {
             button.onclick = () => this.#selectColorList(true);
           }).buildElement()
         .buildElement()
@@ -571,7 +572,7 @@ export default class WindowFilter extends Overlay {
               .addSmall({'textContent': `#${color.id.toString().padStart(2, 0)}`}).buildElement()
               .addSmall({'class': 'bm-filter-color-pxl-cnt', 'textContent': `${colorCorrectLocalized} / ${colorTotalLocalized}`}).buildElement()
             .buildElement()
-            .addP({'class': 'bm-filter-color-pxl-desc', 'textContent': `${((typeof colorIncorrect == 'number') && !isNaN(colorIncorrect)) ? colorIncorrect : '???'} incorrect pixel${(colorIncorrect == 1) ? '' : 's'}. Completed: ${colorPercent}`}).buildElement()
+            .addP({'class': 'bm-filter-color-pxl-desc', 'textContent': `${((typeof colorIncorrect == 'number') && !isNaN(colorIncorrect)) ? colorIncorrect : '???'} pixel${(colorIncorrect == 1) ? '' : 's'} restant${(colorIncorrect == 1) ? '' : 's'}. Fait : ${colorPercent}`}).buildElement()
           .buildElement()
         .buildElement();
       }
@@ -777,7 +778,7 @@ export default class WindowFilter extends Overlay {
 
       // Updates the pixel description if it exists
       const pixelDesc = document.querySelector(`#${this.windowID} .bm-filter-color[data-id="${colorID}"] .bm-filter-color-pxl-desc`);
-      if (pixelDesc) {pixelDesc.textContent = `${((typeof colorIncorrect == 'number') && !isNaN(colorIncorrect)) ? colorIncorrect : '???'} incorrect pixel${(colorIncorrect == 1) ? '' : 's'}. Completed: ${colorPercent}`;}
+      if (pixelDesc) {pixelDesc.textContent = `${((typeof colorIncorrect == 'number') && !isNaN(colorIncorrect)) ? colorIncorrect : '???'} pixel${(colorIncorrect == 1) ? '' : 's'} restant${(colorIncorrect == 1) ? '' : 's'}. Fait : ${colorPercent}`;}
     }
 
     // Since the dataset has changed, we need to sort again
