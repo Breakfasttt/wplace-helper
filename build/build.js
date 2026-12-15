@@ -104,7 +104,8 @@ let resultTerser = await terser.minify(resultEsbuildJS.text, {
     // toplevel: true, // Should unused globally exposed variables, functions, classes, etc. be removed if unused *by Calquyt*?
     ecma: 2020, // Minimum supported ECMAScript version as release year. Note: versions before 2015 should pass in '5'
     dead_code: isGitHub, // Should unreachable code be removed?
-    drop_console: isGitHub, // Should console code be removed?
+    drop_console: false, // info/warn/error stay: user-facing diagnostics and errors
+    pure_funcs: isGitHub ? ['console.log', 'console.debug'] : [], // Verbose logs are removed in production
     drop_debugger: isGitHub, // SHould debugger code be removed?
     passes: 2 // How many times terser will compress the code
   }
