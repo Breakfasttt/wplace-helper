@@ -132,9 +132,6 @@ export default class TemplateManager {
     this.tileCacheMaxSize = 64; // Rendered 3x tiles are mostly transparent PNGs: a few hundred KB each
     this.objectIDs = new WeakMap(); // Stable IDs for template instances, used in cache keys
     this.nextObjectID = 1;
-
-    // Target rings around the last pixels to fill
-    this.ringThreshold = 30; // Rings are drawn on a tile when it has this many pixels to fill, or fewer
   }
 
   /** Updates the stored instance of the main window.
@@ -772,9 +769,11 @@ export default class TemplateManager {
     const cacheKey = await this.#buildTileCacheKey(tileBlob, tileCoords, templatesToDraw, highlightPattern);
     const cachedTile = this.#readTileCache(cacheKey);
     if (cachedTile) {
-      for (const [instance, pixelsCorrect] of cachedTile.correct) {
+      for (const [instance, pixelsCorrect, pixelsLeft] of cachedTile.correct) {
         instance.pixelCount['correct'] ??= {};
         instance.pixelCount['correct'][tileCoords] = pixelsCorrect;
+        instance.pixelCount['remaining'] ??= {};
+        instance.pixelCount['remaining'][tileCoords] = pixelsLeft;
       }
       this.windowMain?.updateProgress?.();
       return cachedTile.blob;
@@ -809,8 +808,6 @@ export default class TemplateManager {
     context.drawImage(tileBitmap, 0, 0, drawSize, drawSize); // Draw tile to canvas
     tileBitmap.close();
 
-    const pixelsToFill = []; // Centers (3x coords) of the pixels still to fill on this tile, for all templates (first few only)
-    let pixelsToFillCount = 0; // How many pixels are still to fill on this tile, for all templates
     // The code demands that a highlight pattern always exists.
     // Therefore, to disable highlighting, the highlight pattern is `[[2, 0, 0]]`.
     // `[[2, 0, 0]]` is special, and will skip the highlighting code altogether.
@@ -861,8 +858,7 @@ export default class TemplateManager {
       const {
         correctPixels: pixelsCorrect,
         filteredTemplate: templateAfterFilter,
-        pixelsToFill: templatePixelsToFill,
-        pixelsToFillCount: templatePixelsToFillCount
+        pixelsLeft: pixelsLeft
       } = this.#calculateCorrectPixelsOnTile_And_FilterTile({
         tile: tileBeforeTemplates32,
         template: templateBeforeFilter32,
@@ -870,9 +866,7 @@ export default class TemplateManager {
         highlightPattern: highlightPattern,
         highlightDisabled: highlightDisabled
       });
-      pixelsToFillCount += templatePixelsToFillCount;
-      if (pixelsToFill.length <= this.ringThreshold) {pixelsToFill.push(...templatePixelsToFill);}
-      correctForCache.push([template.instance, pixelsCorrect]);
+      correctForCache.push([template.instance, pixelsCorrect, pixelsLeft]);
 
       let pixelsCorrectTotal = 0;
       const transparentColorID = 0;
@@ -904,12 +898,10 @@ export default class TemplateManager {
 
       // Adds the correct pixel Map to the template instance
       template.instance.pixelCount['correct'][tileCoords] = pixelsCorrect;
-    }
 
-    // Target rings: when only a few pixels are left on this tile, circle them so they can be found while zoomed out
-    const ringsEnabled = !this.settingsManager?.userSettings?.flags?.includes('rg-off');
-    if (ringsEnabled && (pixelsToFillCount > 0) && (pixelsToFillCount <= this.ringThreshold)) {
-      this.#drawTargetRings(context, pixelsToFill);
+      // And where the pixels left are, for the pot highlight (see `WindowMain#highlightColor`)
+      template.instance.pixelCount['remaining'] ??= {};
+      template.instance.pixelCount['remaining'][tileCoords] = pixelsLeft;
     }
 
     const renderedBlob = await canvas.convertToBlob({ type: 'image/png' });
@@ -931,32 +923,6 @@ export default class TemplateManager {
       this.windowMain?.handleDisplayError?.('Un autre script de calque (Blue Marble ?) modifie déjà les tuiles, les compteurs seraient faux. Désactive-le dans Tampermonkey, puis recharge wplace.');
     }
     return true;
-  }
-
-  /** Draws a target ring around each pixel to fill.
-   * @param {OffscreenCanvasRenderingContext2D} context - The 3x tile context
-   * @param {Array<[number, number]>} pixelsToFill - Pixel centers, in 3x tile coordinates
-   * @since 0.97.1
-   */
-  #drawTargetRings(context, pixelsToFill) {
-
-    const radius = this.drawMult * 8; // 8 pixels around the target pixel
-
-    context.save();
-    context.beginPath();
-    for (const [centerX, centerY] of pixelsToFill) {
-      context.moveTo(centerX + 0.5 + radius, centerY + 0.5);
-      context.arc(centerX + 0.5, centerY + 0.5, radius, 0, Math.PI * 2);
-    }
-
-    // Dark outline then bright core: readable on any background
-    context.lineWidth = 6;
-    context.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-    context.stroke();
-    context.lineWidth = 3;
-    context.strokeStyle = '#ff2bd6';
-    context.stroke();
-    context.restore();
   }
 
   /** Builds the cache key of a rendered tile.
@@ -1187,7 +1153,7 @@ export default class TemplateManager {
    * @param {Array<Number, Number, Number, Number>} params.templateInfo - Information about template location and size
    * @param {Array<number[]>} params.highlightPattern - The highlight pattern selected by the user
    * @param {boolean} params.highlightDisabled - Should highlighting be disabled?
-   * @returns {{correctPixels: Map<number, number>, filteredTemplate: Uint32Array, pixelsToFill: Array<[number, number]>, pixelsToFillCount: number}} A Map containing the color IDs (keys) and how many correct pixels there are for that color (values)
+   * @returns {{correctPixels: Map<number, number>, filteredTemplate: Uint32Array, pixelsLeft: Map<number, Uint32Array>}} How many correct pixels there are per color ID, the template to draw, and per color ID the pixels still to place (tile index: y * 1000 + x)
    */
   #calculateCorrectPixelsOnTile_And_FilterTile({
     tile: tile32, 
@@ -1222,8 +1188,8 @@ export default class TemplateManager {
     // Makes a copy of the color palette Calquyt uses, turns it into a Map, and adds data to count the amount of each color
     const _colorpalette = new Map(); // Temp color palette
 
-    const pixelsToFill = []; // Centers (3x tile coords) of template pixels that are not placed correctly yet (first few only)
-    let pixelsToFillCount = 0; // How many template pixels are not placed correctly yet
+    /** Template pixels not placed correctly yet, per color ID (tile index: y * 1000 + x) @type {Map<number, number[]>} */
+    const pixelsLeft = new Map();
 
     // For each center pixel...
     for (let templateRow = 1; templateRow < templateHeight; templateRow += pixelSize) {
@@ -1297,17 +1263,19 @@ export default class TemplateManager {
         }
         // -----     END OF ERASED     -----
 
-        // -----    PIXELS TO FILL     -----
-        // Template pixel shown to the user, and not placed correctly yet (an Erased pixel is done once the tile is transparent)
-        if ((templatePixelAlpha > tolerance) && !this.shouldFilterColor.get(bestTemplateColorID)) {
+        // -----     PIXELS LEFT       -----
+        // Template pixel not placed correctly yet (an Erased pixel is done once the tile is transparent).
+        // Hidden colors are kept: their pot can still be highlighted
+        if (templatePixelAlpha > tolerance) {
           const isPixelDone = (bestTemplateColorID == -1) ? (tilePixelAlpha <= tolerance) : (bestTileColorID == bestTemplateColorID);
           if (!isPixelDone) {
-            pixelsToFillCount++;
-            // Only the first few are kept: rings are drawn when few pixels are left
-            if (pixelsToFill.length <= this.ringThreshold) {pixelsToFill.push([templateCoordX + templateColumn, templateCoordY + templateRow]);}
+            const tileIndex = (Math.floor((templateCoordY + templateRow) / pixelSize) * this.tileSize) + Math.floor((templateCoordX + templateColumn) / pixelSize);
+            let colorPixelsLeft = pixelsLeft.get(bestTemplateColorID);
+            if (!colorPixelsLeft) {pixelsLeft.set(bestTemplateColorID, colorPixelsLeft = []);}
+            colorPixelsLeft.push(tileIndex);
           }
         }
-        // ----- END OF PIXELS TO FILL  -----
+        // -----  END OF PIXELS LEFT   -----
 
         // -----     HIGHLIGHTING      -----
 
@@ -1375,6 +1343,7 @@ export default class TemplateManager {
     }
 
     console.debug(`%c${this.name}%c: List of template pixels that match the tile: `, consoleCSS.BLUE, consoleCSS.RESET, _colorpalette);
-    return { correctPixels: _colorpalette, filteredTemplate: template32, pixelsToFill: pixelsToFill, pixelsToFillCount: pixelsToFillCount };
+    const pixelsLeftPacked = new Map([...pixelsLeft].map(([colorID, indexes]) => [colorID, Uint32Array.from(indexes)]));
+    return { correctPixels: _colorpalette, filteredTemplate: template32, pixelsLeft: pixelsLeftPacked };
   }
 }

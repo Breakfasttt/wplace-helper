@@ -490,10 +490,11 @@
 }
 
 .bm-pot {
+  position: relative;
   min-width: 0;
 }
 
-/* The whole pot is the color's show/hide switch */
+/* The whole pot makes its pixels left blink on the map */
 .bm-window button.bm-pot-toggle {
   display: flex;
   flex-direction: column;
@@ -513,27 +514,54 @@
   background-color: var(--bm-board-sunk);
 }
 
-/* Hidden on the calque: the paint fades and an eye-off sits in the jar */
+/* The eye, on the jar's shoulder: shows or hides the color on the calque */
+.bm-window button.bm-pot-visibility {
+  position: absolute;
+  top: 10px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  color: var(--bm-ink);
+  background-color: var(--bm-board);
+  border: 1.5px solid var(--bm-ink);
+  border-radius: 50%;
+}
+
+.bm-window button.bm-pot-visibility:hover {
+  background-color: var(--bm-board-sunk);
+}
+
+.bm-pot-visibility svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Hidden on the calque: the paint fades and the eye is crossed out */
 .bm-pot-hidden .bm-pot-paint {
   opacity: 0.25;
 }
 
-.bm-pot-hidden-mark {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--bm-ink);
-}
-
-.bm-pot-hidden-mark svg {
-  width: 18px;
-  height: 18px;
-}
-
 .bm-pot-hidden .bm-pot-left {
   font-style: italic;
+}
+
+/* The faded paint no longer tells the color: the lid wears it (outlined, so light colors still show) */
+.bm-pot-hidden .bm-pot-jar::before,
+.bm-pot-hidden.bm-pot-done .bm-pot-jar::before {
+  top: -10px;
+  height: 8px;
+  background-color: var(--bm-pot-color);
+  border: 2px solid var(--bm-ink);
+  border-bottom: 0;
+}
+
+.bm-pot-hidden.bm-pot-erase .bm-pot-jar::before {
+  background: repeating-linear-gradient(45deg, #defacE 0 3px, var(--bm-board) 3px 6px);
 }
 
 /* Shown only while some colors are hidden */

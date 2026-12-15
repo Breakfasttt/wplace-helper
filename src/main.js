@@ -320,6 +320,155 @@ const spyCodeInjection = () => {
   }
 };
 
+/** What code to execute instantly in the client (webpage) to find wplace's map, and highlight pixels on it.
+ * This code will execute outside of TamperMonkey's sandbox.
+ * The map (MapLibre) is not exposed by wplace: it is caught when MapLibre gives it to its handlers (`handler._map = map`),
+ * through a setter on `Object.prototype` that is removed as soon as the map is found.
+ * Calquyt then asks for a highlight with a `BM_HIGHLIGHT` event, whose detail is a JSON string
+ * `{pixels: [x, y, x, y...] (global wplace pixels), rgb: [r, g, b], durationMs}`, and gets a `BM_HIGHLIGHT_STATUS` event back.
+ * Only reads the map: no event is ever dispatched to wplace.
+ * @since 1.1.0
+ */
+const mapCodeInjection = () => {
+
+  const name = document.currentScript?.getAttribute('bm-name') || 'Calquyt';
+  const worldPixels = 2048 * 1000; // wplace: 2048 x 2048 tiles of 1000 x 1000 pixels, in Web Mercator
+
+  let map = null;
+
+  // ----- Map capture -----
+  const trapName = '_map';
+  const removeTrap = () => {
+    const descriptor = Object.getOwnPropertyDescriptor(Object.prototype, trapName);
+    if (descriptor?.set === trapSetter) {delete Object.prototype[trapName];}
+  };
+  function trapSetter(value) {
+    // Whatever was set stays a plain property of its object
+    Object.defineProperty(this, trapName, {value: value, writable: true, configurable: true, enumerable: true});
+    try {
+      if (!map && value && (typeof value.project == 'function') && (typeof value.getZoom == 'function') && (typeof value.getCanvas == 'function')) {
+        map = value;
+        removeTrap();
+        console.debug(`${name}: map found.`);
+      }
+    } catch (ignored) {}
+  }
+  try {
+    Object.defineProperty(Object.prototype, trapName, {set: trapSetter, configurable: true});
+    setTimeout(removeTrap, 120000); // Never left in place for long, even if the map never shows
+  } catch (exception) {
+    console.warn(`${name}: could not watch for the map.`, exception);
+  }
+
+  // ----- Highlight -----
+  let canvas = null;
+  let frameID = 0;
+  let current = null; // {pixels: Int32Array, rgb, endsAt}
+
+  const stop = () => {
+    cancelAnimationFrame(frameID);
+    current = null;
+    if (canvas) {canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); canvas.hidden = true;}
+  };
+
+  /** Global wplace pixel (its top-left corner) to a map coordinate */
+  const toLngLat = (x, y) => ({
+    lng: (x / worldPixels) * 360 - 180,
+    lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * (y / worldPixels)))) * 180 / Math.PI
+  });
+
+  const draw = (now) => {
+    if (!current || !map) {return;}
+    if (now >= current.endsAt) {stop(); return;}
+
+    const container = map.getContainer();
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    const ratio = window.devicePixelRatio || 1;
+    if ((canvas.width != Math.round(width * ratio)) || (canvas.height != Math.round(height * ratio))) {
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+    }
+    const context = canvas.getContext('2d');
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, width, height);
+
+    // Pixels are a regular grid in Web Mercator: the screen position is affine in the pixel coordinates.
+    // Three projected points around the view center give it (rotation included), exact enough at any zoom
+    const center = map.getCenter();
+    const originX = Math.floor((center.lng + 180) / 360 * worldPixels);
+    const originY = Math.floor((1 - Math.log(Math.tan(Math.PI / 4 + center.lat * Math.PI / 360)) / Math.PI) / 2 * worldPixels);
+    const origin = map.project(toLngLat(originX, originY));
+    const stepX = map.project(toLngLat(originX + 1, originY));
+    const stepY = map.project(toLngLat(originX, originY + 1));
+    const ax = stepX.x - origin.x, ay = stepX.y - origin.y; // Screen move for one pixel right
+    const bx = stepY.x - origin.x, by = stepY.y - origin.y; // Screen move for one pixel down
+    const pixelSize = Math.hypot(ax, ay);
+
+    // Blinks twice a second: the pixel takes its color, framed in black and white a little wider than itself.
+    // A pixel too small to see (zoomed out) still gets a 12 px frame
+    const phase = (Math.sin(now / 1000 * Math.PI * 2 * 2) + 1) / 2;
+    const frameSize = Math.max(pixelSize + 8, 12);
+    const frameOffset = (frameSize - pixelSize) / 2;
+    const [red, green, blue] = current.rgb;
+    const margin = frameSize + 4;
+
+    const fill = new Path2D();
+    const frame = new Path2D();
+    const pixels = current.pixels;
+    for (let index = 0; index < pixels.length; index += 2) {
+      const dx = pixels[index] - originX;
+      const dy = pixels[index + 1] - originY;
+      const screenX = origin.x + dx * ax + dy * bx;
+      const screenY = origin.y + dx * ay + dy * by;
+      if ((screenX < -margin) || (screenY < -margin) || (screenX > width + margin) || (screenY > height + margin)) {continue;}
+      fill.rect(screenX, screenY, Math.max(pixelSize, 1), Math.max(pixelSize, 1));
+      frame.rect(screenX - frameOffset, screenY - frameOffset, frameSize, frameSize);
+    }
+    context.fillStyle = `rgba(${red}, ${green}, ${blue}, ${phase})`;
+    context.fill(fill);
+    context.globalAlpha = 0.45 + 0.55 * phase;
+    context.lineWidth = 4;
+    context.strokeStyle = '#16130f';
+    context.stroke(frame);
+    context.lineWidth = 2;
+    context.strokeStyle = '#ffffff';
+    context.stroke(frame);
+    context.globalAlpha = 1;
+
+    frameID = requestAnimationFrame(draw);
+  };
+
+  const sendStatus = (status) => document.dispatchEvent(new CustomEvent('BM_HIGHLIGHT_STATUS', {detail: JSON.stringify(status)}));
+
+  document.addEventListener('BM_HIGHLIGHT', (event) => {
+    let request;
+    try {request = JSON.parse(event.detail);} catch (ignored) {return;}
+
+    if (!map) {sendStatus({ok: false, reason: 'no-map'}); return;}
+
+    stop();
+    if (!request?.pixels?.length) {sendStatus({ok: true}); return;}
+
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'bm-highlight-canvas';
+      canvas.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;';
+    }
+    const container = map.getContainer();
+    if (canvas.parentElement !== container) {container.appendChild(canvas);}
+    canvas.hidden = false;
+
+    current = {
+      pixels: Int32Array.from(request.pixels),
+      rgb: request.rgb ?? [255, 43, 214],
+      endsAt: performance.now() + (Number(request.durationMs) || 3000)
+    };
+    frameID = requestAnimationFrame(draw);
+    sendStatus({ok: true});
+  });
+};
+
 /** Injects code into the client
  * This code will execute outside of TamperMonkey's sandbox.
  * @param {string} injectCodeName - Human-readable identifier that appears in console logs
@@ -366,6 +515,7 @@ function inject(injectCodeName, callback, uuid) {
 // Inject the spy code as soon as possible
 // The code will be injected into <html>, which should exist at this point
 inject('Spy Code', spyCodeInjection);
+inject('Map Code', mapCodeInjection);
 
 console.debug(`%c${name}%c: Calquyt after spy code injected.`, consoleCSS.BLUE, consoleCSS.RESET);
 

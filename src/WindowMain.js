@@ -325,9 +325,65 @@ export default class WindowMain extends Overlay {
       this.handleDisplayStatus('Toutes les couleurs sont réaffichées. Effet au prochain rechargement des tuiles.');
     } else {
       for (const colorID of this.#potColorIDs) {hiddenColors.set(colorID, true);}
-      this.handleDisplayStatus('Toutes les couleurs sont masquées : clique un pot pour en réafficher une seule.');
+      this.handleDisplayStatus('Toutes les couleurs sont masquées : clique l\'œil d\'un pot pour en réafficher une seule.');
     }
     this.#renderProgress();
+  }
+
+  /** Makes the pixels left of a color blink on the map for a few seconds.
+   * Pixel positions come from the tiles drawn this session; the map code draws them (see `mapCodeInjection` in main.js).
+   * @param {number} colorID - Palette color ID
+   * @param {string} name - Color name, for the status line
+   * @param {number[]} rgb - Color, for the blink
+   * @since 1.1.0
+   */
+  #highlightColor(colorID, name, rgb) {
+
+    const templates = this.#templateManager()?.templatesArray ?? [];
+    const pixels = [];
+    let tilesSeen = 0;
+    let tilesTotal = 0;
+
+    for (const template of templates) {
+      tilesTotal += Object.keys(template.chunked ?? {}).length;
+      for (const [tileKey, pixelsLeft] of Object.entries(template.pixelCount?.remaining ?? {})) {
+        tilesSeen++;
+        const tilePixels = pixelsLeft?.get(colorID);
+        if (!tilePixels?.length) {continue;}
+        const [tileX, tileY] = tileKey.split(',').map(Number);
+        for (const tileIndex of tilePixels) {
+          pixels.push((tileX * 1000) + (tileIndex % 1000), (tileY * 1000) + Math.floor(tileIndex / 1000));
+        }
+      }
+    }
+
+    const unseenNote = (tilesSeen < tilesTotal) ? ` ${tilesTotal - tilesSeen} tuile${(tilesTotal - tilesSeen) == 1 ? '' : 's'} pas encore vue${(tilesTotal - tilesSeen) == 1 ? '' : 's'} : parcours le template pour les inclure.` : '';
+    if (!pixels.length) {
+      this.handleDisplayStatus(`${name} : aucun pixel restant sur les tuiles vues.${unseenNote}`);
+      return;
+    }
+
+    // The map code answers at once; no answer means it is not running on this page
+    const onStatus = (event) => {
+      clearTimeout(noAnswer);
+      document.removeEventListener('BM_HIGHLIGHT_STATUS', onStatus);
+      let status = null;
+      try {status = JSON.parse(event.detail);} catch (ignored) {}
+      if (status?.ok) {
+        const count = pixels.length / 2;
+        this.handleDisplayStatus(`${name} : ${localizeNumber(count)} pixel${count == 1 ? '' : 's'} restant${count == 1 ? '' : 's'} clignote${count == 1 ? '' : 'nt'} sur la carte.${unseenNote}`);
+      } else {
+        this.handleDisplayError('carte wplace introuvable, impossible de surligner. Recharge la page wplace.');
+      }
+    };
+    const noAnswer = setTimeout(() => {
+      document.removeEventListener('BM_HIGHLIGHT_STATUS', onStatus);
+      this.handleDisplayError('la surbrillance ne répond pas. Recharge la page wplace.');
+    }, 1000);
+    document.addEventListener('BM_HIGHLIGHT_STATUS', onStatus);
+
+    const [red, green, blue] = (colorID == -1) ? [255, 43, 214] : rgb; // Pixels to erase blink in magenta
+    document.dispatchEvent(new CustomEvent('BM_HIGHLIGHT', {detail: JSON.stringify({pixels: pixels, rgb: [red, green, blue], durationMs: 3000})}));
   }
 
   /** @returns {Object | undefined} The template manager */
@@ -587,13 +643,22 @@ export default class WindowMain extends Overlay {
       pot.style.setProperty('--bm-pot-color', `rgb(${rgb.join(' ')})`);
       pot.style.setProperty('--bm-pot-level', String(total ? left / total : 0));
 
-      // The pot is the color's show/hide switch on the calque
+      // The pot makes its pixels left blink on the map
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'bm-pot-toggle';
-      toggle.setAttribute('aria-pressed', String(!isHidden));
-      toggle.title = `${name} : ${localizeNumber(correct)} / ${localizeNumber(total)} posés. Clic : ${isHidden ? 'réafficher' : 'masquer'} sur le calque`;
-      toggle.onclick = () => this.#toggleColor(colorID, name);
+      toggle.title = `${name} : ${localizeNumber(correct)} / ${localizeNumber(total)} posés. Clic : faire clignoter les pixels restants sur la carte`;
+      toggle.onclick = () => this.#highlightColor(colorID, name, rgb);
+
+      // The eye shows or hides the color on the calque
+      const visibility = document.createElement('button');
+      visibility.type = 'button';
+      visibility.className = 'bm-pot-visibility';
+      visibility.setAttribute('aria-pressed', String(isHidden));
+      visibility.setAttribute('aria-label', `${isHidden ? 'Réafficher' : 'Masquer'} ${name} sur le calque`);
+      visibility.title = `${isHidden ? 'Réafficher' : 'Masquer'} sur le calque`;
+      visibility.innerHTML = isHidden ? icons.eyeOff : icons.eye;
+      visibility.onclick = () => this.#toggleColor(colorID, name);
 
       const jar = document.createElement('span');
       jar.className = 'bm-pot-jar';
@@ -612,15 +677,8 @@ export default class WindowMain extends Overlay {
       screenReaderText.className = 'bm-screenreader';
       screenReaderText.textContent = `${name}, ${left == 0 ? 'terminée' : `${localizeNumber(left)} restants`}${isHidden ? ', masquée sur le calque' : ''}`;
 
-      if (isHidden) {
-        const hiddenMark = document.createElement('span');
-        hiddenMark.className = 'bm-pot-hidden-mark';
-        hiddenMark.innerHTML = icons.eyeOff;
-        jar.appendChild(hiddenMark);
-      }
-
       toggle.append(jar, label, remaining, screenReaderText);
-      pot.appendChild(toggle);
+      pot.append(toggle, visibility);
       return pot;
     });
 

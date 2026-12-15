@@ -226,10 +226,6 @@ export default class SettingsManager extends WindowSettings {
           checkbox.checked = !this.userSettings?.flags?.includes('hl-noTrans'); // Makes the checkbox match the last stored user setting
           checkbox.onchange = (event) => this.toggleFlag('hl-noTrans', !event.target.checked); // Forces the flag to be the opposite state as the checkbox. E.g. "Checked" means 'hl-noTrans' is false (does not exist).
         }).buildElement()
-        .addCheckbox({'textContent': 'Anneaux de ciblage quand il reste 30 pixels ou moins sur une tuile'}, (instance, label, checkbox) => {
-          checkbox.checked = !this.userSettings?.flags?.includes('rg-off'); // Rings are on unless 'rg-off' is set
-          checkbox.onchange = (event) => this.toggleFlag('rg-off', !event.target.checked);
-        }).buildElement()
         .addP({'id': 'bm-highlight-preset-label', 'textContent': 'Forme :', 'style': 'font-weight: 700;'}).buildElement()
         .addDiv({'class': 'bm-flex-center', 'role': 'group', 'aria-labelledby': 'bm-highlight-preset-label'})
           .addDiv({'class': 'bm-highlight-preset-container'})
