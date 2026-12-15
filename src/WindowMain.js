@@ -369,7 +369,7 @@ export default class WindowMain extends Overlay {
       document.removeEventListener('BM_HIGHLIGHT_STATUS', onStatus);
       let status = null;
       try {status = JSON.parse(event.detail);} catch (ignored) {}
-      if (status?.ok) {
+      if (status?.['ok']) {
         const count = pixels.length / 2;
         this.handleDisplayStatus(`${name} : ${localizeNumber(count)} pixel${count == 1 ? '' : 's'} restant${count == 1 ? '' : 's'} clignote${count == 1 ? '' : 'nt'} sur la carte.${unseenNote}`);
       } else {
@@ -383,7 +383,7 @@ export default class WindowMain extends Overlay {
     document.addEventListener('BM_HIGHLIGHT_STATUS', onStatus);
 
     const [red, green, blue] = (colorID == -1) ? [255, 43, 214] : rgb; // Pixels to erase blink in magenta
-    document.dispatchEvent(new CustomEvent('BM_HIGHLIGHT', {detail: JSON.stringify({pixels: pixels, rgb: [red, green, blue], durationMs: 3000})}));
+    document.dispatchEvent(new CustomEvent('BM_HIGHLIGHT', {detail: JSON.stringify({'pixels': pixels, 'rgb': [red, green, blue], 'durationMs': 3000})}));
   }
 
   /** @returns {Object | undefined} The template manager */

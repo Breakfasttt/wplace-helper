@@ -335,6 +335,7 @@ const mapCodeInjection = () => {
   const worldPixels = 2048 * 1000; // wplace: 2048 x 2048 tiles of 1000 x 1000 pixels, in Web Mercator
 
   let map = null;
+  // MapLibre's API and the message fields are written in quotes: the build renames every unquoted property (terser, keep_quoted)
 
   // ----- Map capture -----
   // Two properties are watched:
@@ -356,7 +357,7 @@ const mapCodeInjection = () => {
         Object.defineProperty(this, trapName, {value: value, writable: true, configurable: true, enumerable: true});
       } catch (ignored) {}
       try {
-        if (!map && value && (typeof value.project == 'function') && (typeof value.getZoom == 'function') && (typeof value.getCanvas == 'function')) {
+        if (!map && value && (typeof value['project'] == 'function') && (typeof value['getZoom'] == 'function') && (typeof value['getCanvas'] == 'function')) {
           map = value;
           removeTraps();
           console.debug(`${name}: map found (${trapName}).`);
@@ -386,15 +387,15 @@ const mapCodeInjection = () => {
 
   /** Global wplace pixel (its top-left corner) to a map coordinate */
   const toLngLat = (x, y) => ({
-    lng: (x / worldPixels) * 360 - 180,
-    lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * (y / worldPixels)))) * 180 / Math.PI
+    'lng': (x / worldPixels) * 360 - 180,
+    'lat': Math.atan(Math.sinh(Math.PI * (1 - 2 * (y / worldPixels)))) * 180 / Math.PI
   });
 
   const draw = (now) => {
     if (!current || !map) {return;}
     if (now >= current.endsAt) {stop(); return;}
 
-    const container = map.getContainer();
+    const container = map['getContainer']();
     const width = container.clientWidth;
     const height = container.clientHeight;
     const ratio = window.devicePixelRatio || 1;
@@ -408,14 +409,14 @@ const mapCodeInjection = () => {
 
     // Pixels are a regular grid in Web Mercator: the screen position is affine in the pixel coordinates.
     // Three projected points around the view center give it (rotation included), exact enough at any zoom
-    const center = map.getCenter();
-    const originX = Math.floor((center.lng + 180) / 360 * worldPixels);
-    const originY = Math.floor((1 - Math.log(Math.tan(Math.PI / 4 + center.lat * Math.PI / 360)) / Math.PI) / 2 * worldPixels);
-    const origin = map.project(toLngLat(originX, originY));
-    const stepX = map.project(toLngLat(originX + 1, originY));
-    const stepY = map.project(toLngLat(originX, originY + 1));
-    const ax = stepX.x - origin.x, ay = stepX.y - origin.y; // Screen move for one pixel right
-    const bx = stepY.x - origin.x, by = stepY.y - origin.y; // Screen move for one pixel down
+    const center = map['getCenter']();
+    const originX = Math.floor((center['lng'] + 180) / 360 * worldPixels);
+    const originY = Math.floor((1 - Math.log(Math.tan(Math.PI / 4 + center['lat'] * Math.PI / 360)) / Math.PI) / 2 * worldPixels);
+    const origin = map['project'](toLngLat(originX, originY));
+    const stepX = map['project'](toLngLat(originX + 1, originY));
+    const stepY = map['project'](toLngLat(originX, originY + 1));
+    const ax = stepX['x'] - origin['x'], ay = stepX['y'] - origin['y']; // Screen move for one pixel right
+    const bx = stepY['x'] - origin['x'], by = stepY['y'] - origin['y']; // Screen move for one pixel down
     const pixelSize = Math.hypot(ax, ay);
 
     // Blinks twice a second: the pixel takes its color, framed in black and white a little wider than itself.
@@ -432,8 +433,8 @@ const mapCodeInjection = () => {
     for (let index = 0; index < pixels.length; index += 2) {
       const dx = pixels[index] - originX;
       const dy = pixels[index + 1] - originY;
-      const screenX = origin.x + dx * ax + dy * bx;
-      const screenY = origin.y + dx * ay + dy * by;
+      const screenX = origin['x'] + dx * ax + dy * bx;
+      const screenY = origin['y'] + dx * ay + dy * by;
       if ((screenX < -margin) || (screenY < -margin) || (screenX > width + margin) || (screenY > height + margin)) {continue;}
       fill.rect(screenX, screenY, Math.max(pixelSize, 1), Math.max(pixelSize, 1));
       frame.rect(screenX - frameOffset, screenY - frameOffset, frameSize, frameSize);
@@ -458,27 +459,27 @@ const mapCodeInjection = () => {
     let request;
     try {request = JSON.parse(event.detail);} catch (ignored) {return;}
 
-    if (!map) {sendStatus({ok: false, reason: 'no-map'}); return;}
+    if (!map) {sendStatus({'ok': false, 'reason': 'no-map'}); return;}
 
     stop();
-    if (!request?.pixels?.length) {sendStatus({ok: true}); return;}
+    if (!request?.['pixels']?.length) {sendStatus({'ok': true}); return;}
 
     if (!canvas) {
       canvas = document.createElement('canvas');
       canvas.id = 'bm-highlight-canvas';
       canvas.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;';
     }
-    const container = map.getContainer();
+    const container = map['getContainer']();
     if (canvas.parentElement !== container) {container.appendChild(canvas);}
     canvas.hidden = false;
 
     current = {
-      pixels: Int32Array.from(request.pixels),
-      rgb: request.rgb ?? [255, 43, 214],
-      endsAt: performance.now() + (Number(request.durationMs) || 3000)
+      pixels: Int32Array.from(request['pixels']),
+      rgb: request['rgb'] ?? [255, 43, 214],
+      endsAt: performance.now() + (Number(request['durationMs']) || 3000)
     };
     frameID = requestAnimationFrame(draw);
-    sendStatus({ok: true});
+    sendStatus({'ok': true});
   });
 };
 
