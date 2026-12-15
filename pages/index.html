@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calquyt — installation</title>
+  <link rel="icon" type="image/png" href="icon.png">
   <style>
     body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1.5rem; line-height: 1.6; color: #1d2330; background: #f7f5f0; }
+    .brand { display: flex; align-items: center; gap: 1rem; }
+    .brand img { width: 96px; height: 96px; border-radius: 12px; border: 2px solid #1d2330; }
     h1 { margin-bottom: 0.25rem; }
     .version { color: #6b7280; margin-top: 0; }
     a.install { display: inline-block; margin: 1.5rem 0; padding: 0.8rem 1.6rem; border-radius: 0.5rem; background: #1d2330; color: #fff; text-decoration: none; font-weight: 600; }
@@ -14,8 +17,13 @@
   </style>
 </head>
 <body>
-  <h1>Calquyt</h1>
-  <p class="version">Version {{VERSION}}</p>
+  <div class="brand">
+    <img src="icon.png" alt="" width="96" height="96">
+    <div>
+      <h1>Calquyt</h1>
+      <p class="version">Version {{VERSION}}</p>
+    </div>
+  </div>
   <p>Calque de template pour <a href="https://wplace.live">wplace.live</a>. Fork de <a href="https://github.com/SwingTheVine/Wplace-BlueMarble">Blue Marble</a> par SwingTheVine.</p>
   <a class="install" href="Calquyt.user.js">Installer Calquyt</a>
   <p>Il faut <a href="https://www.tampermonkey.net/">Tampermonkey</a> (ou Violentmonkey). Le clic ouvre la page d'installation du gestionnaire.</p>

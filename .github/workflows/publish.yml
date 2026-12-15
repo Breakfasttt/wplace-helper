@@ -47,6 +47,7 @@ jobs:
         run: |
           mkdir -p site
           cp dist/Calquyt-Standalone.user.js site/Calquyt.user.js
+          cp pages/icon.png site/icon.png
           version=$(node -p "require('./package.json').version")
           sed "s/{{VERSION}}/$version/g" pages/index.html > site/index.html
 
