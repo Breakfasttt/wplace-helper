@@ -10,7 +10,7 @@
 // @homepageURL     https://github.com/Breakfasttt/wplace-helper
 // @updateURL       https://breakfasttt.github.io/wplace-helper/Calquyt.user.js
 // @downloadURL     https://breakfasttt.github.io/wplace-helper/Calquyt.user.js
-// @icon            https://raw.githubusercontent.com/SwingTheVine/Wplace-BlueMarble/d967fd7b5c5582d21721143b6f681df22f94f056/dist/assets/Favicon.png
+// @icon            https://raw.githubusercontent.com/Breakfasttt/wplace-helper/main/dist/assets/Favicon.png
 // @match           https://wplace.live/*
 // @run-at          document-start
 // @grant           GM.getResourceText

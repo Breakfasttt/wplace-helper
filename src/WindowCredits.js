@@ -105,8 +105,6 @@ export default class WindowCredits extends Overlay {
           .addHeader(3, {'textContent': 'D\'après Blue Marble'}).buildElement()
           .addP({'innerHTML': 'Calquyt est un fork de <a href="https://github.com/SwingTheVine/Wplace-BlueMarble" target="_blank" rel="noopener noreferrer">Blue Marble</a>, le userscript créé par SwingTheVine, distribué sous licence <a href="https://www.mozilla.org/MPL/2.0/" target="_blank" rel="noopener noreferrer">MPL-2.0</a>. Merci à lui et aux contributeurs de Blue Marble : leurs noms sont sur le dépôt d\'origine.'}).buildElement()
           .addP({'innerHTML': 'Blue Marble s\'appuyait lui-même sur le calque de template de <a href="https://github.com/cfpwastaken" target="_blank" rel="noopener noreferrer">cfp</a>.'}).buildElement()
-          .addHeader(3, {'textContent': 'Icône'}).buildElement()
-          .addP({'textContent': 'L\'icône du script est la « Blue Marble », la photo de la Terre de la NASA.'}).buildElement()
         .buildElement()
       .buildElement()
     .buildElement().buildOverlay(this.windowParent);
