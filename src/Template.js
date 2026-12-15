@@ -363,7 +363,7 @@ export default class Template {
   /** Calculates the total pixels for each color for the image.
    * 
    * @param {ImageData} imageData - The pre-shreded image "casted" onto a canvas
-   * @param {Object} paletteBM - The palette Blue Marble uses for colors
+   * @param {Object} paletteBM - The palette Calquyt uses for colors
    * @param {Number} paletteTolerance - How close an RGB color has to be in order to be considered a palette color. A tolerance of "3" means the sum of the RGB can be up to 3 away from the actual value.
    * @returns {Map<Number, Number>} A map where the key is the color ID, and the value is the total pixels for that color ID
    * @since 0.88.6
@@ -373,7 +373,7 @@ export default class Template {
     const buffer32Arr = new Uint32Array(imageData.data.buffer); // RGB values as a Uint32Array. Each index represents 1 pixel.
     const { palette: _, LUT: lookupTable } = paletteBM; // Obtains the palette and LUT
 
-    // Makes a copy of the color palette Blue Marble uses, turns it into a Map, and adds data to count the amount of each color
+    // Makes a copy of the color palette Calquyt uses, turns it into a Map, and adds data to count the amount of each color
     const _colorpalette = new Map(); // Temp color palette
 
     // For every pixel...

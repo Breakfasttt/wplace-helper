@@ -3,8 +3,8 @@ import Overlay from "./Overlay";
 import SettingsManager from "./settingsManager";
 import { calculateRelativeLuminance, consoleCSS, consoleWarn, localizeDate, localizeNumber, localizePercent, rgbToHex } from "./utils";
 
-/** The overlay builder for the color filter Blue Marble window.
- * @description This class handles the overlay UI for the color filter window of the Blue Marble userscript.
+/** The overlay builder for the color filter Calquyt window.
+ * @description This class handles the overlay UI for the color filter window of the Calquyt userscript.
  * @class WindowFilter
  * @since 0.88.329
  * @see {@link Overlay} for examples
@@ -34,7 +34,7 @@ export default class WindowFilter extends Overlay {
     this.eyeOpen = '<svg viewBox="0 .5 6 3"><path d="M0,2Q3-1 6,2Q3,5 0,2H2A1,1 0 1 0 3,1Q3,2 2,2"/></svg>';
     this.eyeClosed = '<svg viewBox="0 1 12 6"><mask id="a"><path d="M0,0H12V8L0,2" fill="#fff"/></mask><path d="M0,4Q6-2 12,4Q6,10 0,4H4A2,2 0 1 0 6,2Q6,4 4,4ZM1,2L10,6.5L9.5,7L.5,2.5" mask="url(#a)"/></svg>';
 
-    // Obtains the color palette Blue Marble currently uses
+    // Obtains the color palette Calquyt currently uses
     const { palette: palette, LUT: _ } = this.templateManager.paletteBM;
     this.palette = palette;
 
@@ -835,7 +835,7 @@ export default class WindowFilter extends Overlay {
 
     // If the template is complete, and the pixel count is non-zero, and at least 1 template exists, and all template tiles have been loaded this session...
     if ((this.allPixelsCorrectTotal >= this.allPixelsTotal) && !!this.allPixelsTotal && (this.tilesLoadedTotal == this.tilesTotal)) {
-      // Basically, only run if Blue Marble can confirm with 100% certanty that all (>0) templates are complete.
+      // Basically, only run if Calquyt can confirm with 100% certanty that all (>0) templates are complete.
       
       // Create confetti in the color filter window
       const confettiManager = new ConfettiManager();

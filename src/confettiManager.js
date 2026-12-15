@@ -1,7 +1,7 @@
 import { colorpalette } from "./utils";
 
 /** Manages the confetti animation.
- * @description Manages any confetti animation used by Blue Marble.
+ * @description Manages any confetti animation used by Calquyt.
  * @class ConfettiManager
  * @since 0.88.356
  */

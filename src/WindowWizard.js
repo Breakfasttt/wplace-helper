@@ -13,7 +13,7 @@ export default class WindowWizard extends Overlay {
   /** Constructor for the Template Wizard window
    * @param {string} name - The name of the userscript
    * @param {string} version - The version of the userscript
-   * @param {string} schemaVersionBleedingEdge - The bleeding edge of schema versions for Blue Marble
+   * @param {string} schemaVersionBleedingEdge - The bleeding edge of schema versions for Calquyt
    * @param {TemplateManager} [templateManager=undefined] - (Optional) The TemplateManager class instance
    * @since 0.88.434
    * @see {@link Overlay#constructor} for examples
@@ -51,7 +51,7 @@ export default class WindowWizard extends Overlay {
    * @since 0.92.8
    */
   async #getTemplateDataFromStorage() {
-    this.currentJSON = JSON.parse(await GM.getValue('bmTemplates', '{}')); // The current Blue Marble storage
+    this.currentJSON = JSON.parse(await GM.getValue('bmTemplates', '{}')); // The current Calquyt storage
     this.scriptVersion = this.currentJSON?.scriptVersion; // Script version when template was created
     this.schemaVersion = this.currentJSON?.schemaVersion; // Schema version when template was created
   }
@@ -88,7 +88,7 @@ export default class WindowWizard extends Overlay {
     if (!document.querySelector(`#bm-window-main`)) {
       drawDepthNew = this.handleDrawDepth(90); // z-index 9090 (requested)
     }
-    // Forces the Wizard window to show above the main window if and only if the schema is bad when Blue Marble loads for the first time this session
+    // Forces the Wizard window to show above the main window if and only if the schema is bad when Calquyt loads for the first time this session
 
     // Raw translation coordinates
     let translateX = this.settingsManager.getWindowStateVariable('wzrd', this.WStateVariables.X_TRANSLATION_IS_NEGATIVE) ? -1 * this.settingsManager.getWindowStateVariable('wzrd', this.WStateVariables.X_TRANSLATION) : this.settingsManager.getWindowStateVariable('wzrd', this.WStateVariables.X_TRANSLATION);
@@ -167,30 +167,30 @@ export default class WindowWizard extends Overlay {
         schemaHealthBanner = 'Template storage health: <b style="color:#0f0;">Healthy!</b><br>No futher action required. (Reason: Semantic version matches)';
         this.schemaHealth = 'Good';
       } else { // ...else, the MINOR version is out-of-date
-        schemaHealthBanner = 'Template storage health: <b style="color:#ff0;">Poor!</b><br>You can still use your template, but some features may not work. It is recommended that you update Blue Marble\'s template storage. (Reason: MINOR version mismatch)';
+        schemaHealthBanner = 'Template storage health: <b style="color:#ff0;">Poor!</b><br>You can still use your template, but some features may not work. It is recommended that you update Calquyt\'s template storage. (Reason: MINOR version mismatch)';
         this.schemaHealth = 'Poor';
       }
     } else if (schemaVersionArray[0] < schemaVersionBleedingEdgeArray[0]) {
       // ...ELSE IF the MAJOR version is out-of-date
       
-      schemaHealthBanner = 'Template storage health: <b style="color:#f00;">Bad!</b><br>It is guaranteed that some features are broken. You <em>might</em> still be able to use the template. It is HIGHLY recommended that you download all templates and update Blue Marble\'s template storage before continuing. (Reason: MAJOR version mismatch)';
+      schemaHealthBanner = 'Template storage health: <b style="color:#f00;">Bad!</b><br>It is guaranteed that some features are broken. You <em>might</em> still be able to use the template. It is HIGHLY recommended that you download all templates and update Calquyt\'s template storage before continuing. (Reason: MAJOR version mismatch)';
       this.schemaHealth = 'Bad';
     } else {
       // ...ELSE the Semantic version is unknown
 
-      schemaHealthBanner = 'Template storage health: <b style="color:#f00">Dead!</b><br>Blue Marble can not load the template storage. (Reason: MAJOR version unknown)';
+      schemaHealthBanner = 'Template storage health: <b style="color:#f00">Dead!</b><br>Calquyt can not load the template storage. (Reason: MAJOR version unknown)';
       this.schemaHealth = 'Dead';
     }
 
     // Further recovery directions (only displayed if health is NOT 'Good')
-    const recoveryInstructions = `<hr style="margin:.5ch">If you want to continue using your current templates, then make sure the template storage (schema) is up-to-date.<br>If you don't want to update the template storage, then downgrade Blue Marble to version <b>${escapeHTML(this.scriptVersion)}</b> to continue using your templates.<br>Alternatively, if you don't care about corrupting the templates listed below, you can fix any issues with the template storage by uploading a new template.`;
+    const recoveryInstructions = `<hr style="margin:.5ch">If you want to continue using your current templates, then make sure the template storage (schema) is up-to-date.<br>If you don't want to update the template storage, then downgrade Calquyt to version <b>${escapeHTML(this.scriptVersion)}</b> to continue using your templates.<br>Alternatively, if you don't care about corrupting the templates listed below, you can fix any issues with the template storage by uploading a new template.`;
 
     // Obtains the last time Wplace was updated
     const wplaceUpdateTime = getWplaceVersion();
     let wplaceUpdateTimeLocalized = wplaceUpdateTime ? localizeDate(wplaceUpdateTime) : '???';
 
     // Display schema health to user
-    this.updateInnerHTML('#bm-wizard-status', `${schemaHealthBanner}<br>Your templates were created during Blue Marble version <b>${escapeHTML(this.scriptVersion)}</b> with schema version <b>${escapeHTML(this.schemaVersion)}</b>.<br>The current Blue Marble version is <b>${escapeHTML(this.version)}</b> and requires schema version <b>${escapeHTML(this.schemaVersionBleedingEdge)}</b>.<br>Wplace was last updated on <b>${wplaceUpdateTimeLocalized}</b>.${(this.schemaHealth != 'Good') ? recoveryInstructions : ''}`);
+    this.updateInnerHTML('#bm-wizard-status', `${schemaHealthBanner}<br>Your templates were created during Calquyt version <b>${escapeHTML(this.scriptVersion)}</b> with schema version <b>${escapeHTML(this.schemaVersion)}</b>.<br>The current Calquyt version is <b>${escapeHTML(this.version)}</b> and requires schema version <b>${escapeHTML(this.schemaVersionBleedingEdge)}</b>.<br>Wplace was last updated on <b>${wplaceUpdateTimeLocalized}</b>.${(this.schemaHealth != 'Good') ? recoveryInstructions : ''}`);
     
     // Create button options (only if schema is not 'Dead')
     const buttonOptions = new Overlay(this.name, this.version);

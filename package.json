@@ -1,11 +1,11 @@
 {
-  "name": "wplace-bluemarble",
+  "name": "calquyt",
   "version": "0.97.0",
   "type": "module",
   "homepage": "https://bluemarble.lol/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/SwingTheVine/Wplace-BlueMarble.git"
+    "url": "https://github.com/Breakfasttt/wplace-helper.git"
   },
   "scripts": {
     "build": "node build/build.js",

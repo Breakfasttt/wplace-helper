@@ -96,11 +96,11 @@ export default class SettingsManager extends WindowSettings {
   constructor(name, version, userSettings) {
     super(name, version); // Executes WindowSettings constructor
 
-    // The character representing zero and one in Blue Marble's default encoding alphabet
+    // The character representing zero and one in Calquyt's default encoding alphabet
     this.zerothEncodingAlphabetCharacter = numberToEncoded(0);
     this.onethEncodingAlphabetCharacter = numberToEncoded(1);
 
-    this.windowMain = null; // The Main Blue Marble window
+    this.windowMain = null; // The Main Calquyt window
     this.windowFilter = null; // The Color Filter window
     this.windowCredits = null; // The Credits window
     this.windowWizard = null; // The Template Wizard window
@@ -213,10 +213,10 @@ export default class SettingsManager extends WindowSettings {
   buildHighlight() {
 
     const highlightPresetOff = '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0ZM0,1H3M0,2H3M1,0V3M2,0V3" fill="#fff"/><path d="M1,1H2V2H1Z" fill="#2f4f4f"/></svg>';
-    const highlightPresetCross = '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M1,0H2V1H3V2H2V3H1V2H0V1H1Z" fill="brown"/><path d="M1,1H2V2H1Z" fill="#2f4f4f"/></svg>';
+    const highlightPresetCross = '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M1,0H2V1H3V2H2V3H1V2H0V1H1Z" fill="#2f4f4f"/></svg>';
     
     // Obtains user settings for highlight from storage, or the default array if nothing was found
-    const storedHighlight = this.userSettings?.highlight ?? [[1, 0, 1], [2, 0, 0], [1, -1, 0], [1, 1, 0], [1, 0, -1]];
+    const storedHighlight = this.userSettings?.highlight ?? [[2, 0, 0], [2, -1, 0], [2, 1, 0], [2, 0, -1], [2, 0, 1]];
 
     // Constructs the category and adds it to the window
     this.window = this.addDiv({'class': 'bm-container'})
@@ -226,6 +226,10 @@ export default class SettingsManager extends WindowSettings {
         .addCheckbox({'textContent': 'Highlight transparent pixels'}, (instance, label, checkbox) => {
           checkbox.checked = !this.userSettings?.flags?.includes('hl-noTrans'); // Makes the checkbox match the last stored user setting
           checkbox.onchange = (event) => this.toggleFlag('hl-noTrans', !event.target.checked); // Forces the flag to be the opposite state as the checkbox. E.g. "Checked" means 'hl-noTrans' is false (does not exist).
+        }).buildElement()
+        .addCheckbox({'textContent': 'Target rings when 30 or fewer pixels are left on a tile'}, (instance, label, checkbox) => {
+          checkbox.checked = !this.userSettings?.flags?.includes('rg-off'); // Rings are on unless 'rg-off' is set
+          checkbox.onchange = (event) => this.toggleFlag('rg-off', !event.target.checked);
         }).buildElement()
         .addP({'id': 'bm-highlight-preset-label', 'textContent': 'Choose a preset:', 'style': 'font-weight: 700;'}).buildElement()
         .addDiv({'class': 'bm-flex-center', 'role': 'group', 'aria-labelledby': 'bm-highlight-preset-label'})
@@ -239,7 +243,7 @@ export default class SettingsManager extends WindowSettings {
           .buildElement()
           .addDiv({'class': 'bm-highlight-preset-container'})
             .addSpan({'textContent': 'X'}).buildElement()
-            .addButton({'innerHTML': highlightPresetCross.replace('d="M1,0H2V1H3V2H2V3H1V2H0V1H1Z"', 'd="M0,0V1H3V0H2V3H3V2H0V3H1V0Z"'), 'aria-label': 'Preset "X Shape"'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('X')}).buildElement()
+            .addButton({'innerHTML': '<svg viewBox="0 0 3 3"><path d="M0,0H3V3H0Z" fill="#fff"/><path d="M0,0H1V1H0ZM2,0H3V1H2ZM0,2H1V3H0ZM2,2H3V3H2Z" fill="brown"/><path d="M1,1H2V2H1Z" fill="#2f4f4f"/></svg>', 'aria-label': 'Preset "X Shape"'}, (instance, button) => {button.onclick = () => this.#updateHighlightToPreset('X')}).buildElement()
           .buildElement()
           .addDiv({'class': 'bm-highlight-preset-container'})
             .addSpan({'textContent': 'Full'}).buildElement()
@@ -290,7 +294,7 @@ export default class SettingsManager extends WindowSettings {
     const status = button.dataset['status']; // Obtains the current status of the button
 
     /** Obtains the old highlight storage, or sets it to default. @type {Array<number[]>} */
-    const userStorageOld = this.userSettings?.highlight ?? [[1, 0, 1], [2, 0, 0], [1, -1, 0], [1, 1, 0], [1, 0, -1]];
+    const userStorageOld = this.userSettings?.highlight ?? [[2, 0, 0], [2, -1, 0], [2, 1, 0], [2, 0, -1], [2, 0, 1]];
 
     let userStorageChange = [2, 0, 0]; // The new change to the user storage
 
@@ -371,7 +375,7 @@ export default class SettingsManager extends WindowSettings {
     // Selects the preset passed in
     switch (preset) {
       case 'Cross':
-        presetArray = [0,1,0,1,2,1,0,1,0]; // The preset "Cross"
+        presetArray = [0,2,0,2,2,2,0,2,0]; // The preset "Cross" (template-colored)
         break;
       case 'X':
         presetArray = [1,0,1,0,2,0,1,0,1]; // The preset "X"
@@ -451,7 +455,7 @@ export default class SettingsManager extends WindowSettings {
       return; // Returns early
     }
 
-    let mutableBitFlagsNegSmall = 0; // Colors -1 to -31 in Blue Marble's palette
+    let mutableBitFlagsNegSmall = 0; // Colors -1 to -31 in Calquyt's palette
     let mutableBitFlagsPosSmall = 0; // Colors 0 to 31 in Wplace's palette
     let mutableBitFlagsPosLarge = 0; // Colors 32 to 63 in Wplace's palette
     
@@ -496,9 +500,9 @@ export default class SettingsManager extends WindowSettings {
     // Return early if no colors are filtered
     if (!encodedString || encodedString == this.zerothEncodingAlphabetCharacter.repeat(15)) {return shouldColorBeFiltered;}
 
-    const minSupportedBitFlag = -32; // Minimum supported color ID (Reserved Blue Marble color)
+    const minSupportedBitFlag = -32; // Minimum supported color ID (Reserved Calquyt color)
     const maxSupportedBitFlag = 63; // Maximum supported color ID (Light Stone Wplace color)
-    const supportedEncodedBitFlags = encodedString.slice(0, 15); // This version of Blue Marble can not support more than 15 encoded characters, so we ignore them.
+    const supportedEncodedBitFlags = encodedString.slice(0, 15); // This version of Calquyt can not support more than 15 encoded characters, so we ignore them.
 
     // The bit flags
     const bitFlagsNegSmall = encodedToNumber(supportedEncodedBitFlags.slice(0, 5));

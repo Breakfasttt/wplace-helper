@@ -48,7 +48,7 @@ try {
 }
 
 // Fetches the userscript metadata banner
-const metaContent = fs.readFileSync('src/BlueMarble.meta.js', 'utf8');
+const metaContent = fs.readFileSync('src/Calquyt.meta.js', 'utf8');
 
 // Generates a new CSS file that imports all other CSS files inside the `src/` folder
 const mainCSSText = fs.readdirSync('src/')
@@ -64,7 +64,7 @@ fs.writeFileSync('src/main.css', mainCSSBanner + mainCSSText + `\n`, 'utf8');
 esbuild.build({
   entryPoints: ['src/main.css'],
   bundle: true,
-  outfile: 'dist/BlueMarble.user.css',
+  outfile: 'dist/Calquyt.user.css',
   minify: true
 });
 
@@ -72,7 +72,7 @@ esbuild.build({
 const resultEsbuild = await esbuild.build({
   entryPoints: ['src/main.js'], // "Infect" the files from this point (it spreads from this "patient 0")
   bundle: true, // Should the code be bundled?
-  outfile: 'dist/BlueMarble.user.js', // The file the bundled code is exported to
+  outfile: 'dist/Calquyt.user.js', // The file the bundled code is exported to
   format: 'iife', // What format the bundler bundles the code into
   target: 'es2020', // What is the minimum version/year that should be supported? When omited, it attempts to support backwards compatability with legacy browsers
   platform: 'browser', // The platform the bundled code will be operating on
@@ -101,7 +101,7 @@ let resultTerser = await terser.minify(resultEsbuildJS.text, {
     comments: 'some' // Save legal comments
   },
   compress: {
-    // toplevel: true, // Should unused globally exposed variables, functions, classes, etc. be removed if unused *by Blue Marble*?
+    // toplevel: true, // Should unused globally exposed variables, functions, classes, etc. be removed if unused *by Calquyt*?
     ecma: 2020, // Minimum supported ECMAScript version as release year. Note: versions before 2015 should pass in '5'
     dead_code: isGitHub, // Should unreachable code be removed?
     drop_console: isGitHub, // Should console code be removed?
@@ -111,7 +111,7 @@ let resultTerser = await terser.minify(resultEsbuildJS.text, {
 });
 
 // Writes the obfuscated/mangled JS code to a file
-fs.writeFileSync('dist/BlueMarble.user.js', resultTerser.code, 'utf8');
+fs.writeFileSync('dist/Calquyt.user.js', resultTerser.code, 'utf8');
 
 let importedMapCSS = {}; // The imported CSS map
 
@@ -119,7 +119,7 @@ let importedMapCSS = {}; // The imported CSS map
 // Theoretically, if the previous map is always imported, the names would not scramble. However, the names would never decrease in number...
 if (!isGitHub) {
   try {
-    importedMapCSS = JSON.parse(fs.readFileSync('dist/BlueMarble.user.css.map.json', 'utf8'));
+    importedMapCSS = JSON.parse(fs.readFileSync('dist/Calquyt.user.css.map.json', 'utf8'));
   } catch {
     console.warn(`${consoleStyle.YELLOW}Warning! Could not find a CSS map to import. A 100% new CSS map will be generated...${consoleStyle.RESET}`);
   }
@@ -130,37 +130,36 @@ if (!isGitHub) {
 const mapCSS = mangleSelectors({
   inputPrefix: 'bm-',
   outputPrefix: 'bm-',
-  pathJS: 'dist/BlueMarble.user.js',
-  pathCSS: 'dist/BlueMarble.user.css',
+  pathJS: 'dist/Calquyt.user.js',
+  pathCSS: 'dist/Calquyt.user.css',
   importMap: importedMapCSS,
   returnMap: isGitHub
 });
 
 // If a map was returned, write it to the file
 if (mapCSS) {
-  fs.writeFileSync('dist/BlueMarble.user.css.map.json', JSON.stringify(mapCSS, null, 2));
+  fs.writeFileSync('dist/Calquyt.user.css.map.json', JSON.stringify(mapCSS, null, 2));
 }
 
 // Adds the banner
 fs.writeFileSync(
-  'dist/BlueMarble.user.js', 
-  metaContent + fs.readFileSync('dist/BlueMarble.user.js', 'utf8'), 
+  'dist/Calquyt.user.js', 
+  metaContent + fs.readFileSync('dist/Calquyt.user.js', 'utf8'), 
   'utf8'
 );
 
 console.info(`${consoleStyle.BLUE}Building 2 of 3...${consoleStyle.RESET}`);
 
-const standaloneName = 'BlueMarble-Standalone'; // Standalone flavor name of flie
-const standaloneBMUpdateURL = `https://raw.githubusercontent.com/SwingTheVine/Wplace-BlueMarble/main/dist/${standaloneName}.user.js`;
+const standaloneName = 'Calquyt-Standalone'; // Standalone flavor name of flie
 
-// Fetches the completed, main Blue Marble userscript files
-const mainBMjs = fs.readFileSync('dist/BlueMarble.user.js', 'utf8');
-let mainBMcss = fs.readFileSync('dist/BlueMarble.user.css', 'utf8');
+// Fetches the completed, main Calquyt userscript files
+const mainBMjs = fs.readFileSync('dist/Calquyt.user.js', 'utf8');
+let mainBMcss = fs.readFileSync('dist/Calquyt.user.css', 'utf8');
 
 // Removes new lines from the CSS file
 mainBMcss = mainBMcss.replace(/\r?\n/g, '').trim();
 
-// Injects the CSS into the Blue Marble JavaScript
+// Injects the CSS into the Calquyt JavaScript
 let standaloneBMjs = mainBMjs.replace('await GM.getResourceText("CSS-BM-File")', `\`${mainBMcss}\``);
 
 // Removes the metadata in the header that points to the old CSS location
@@ -194,27 +193,20 @@ const faviconBase64DataURI = `data:image/png;base64,${favicon.toString('base64')
 standaloneBMjs = standaloneBMjs.replace(/\/\/\s+\@icon\s+https.*\r?\n?/g, `// @icon64          ${faviconBase64DataURI}\n`);
 standaloneBMjs = standaloneBMjs.replace(/https[^'"]+dist\/assets\/Favicon\.png[^'"]*/gi, faviconBase64DataURI);
 
-// Updates the update/download URLs
-standaloneBMjs = standaloneBMjs.replace(/\/\/\s+\@updateURL\s+https.*\r?\n?/g, `// @updateURL       ${standaloneBMUpdateURL}\n`);
-standaloneBMjs = standaloneBMjs.replace(/\/\/\s+\@downloadURL\s+https.*\r?\n?/g, `// @downloadURL     ${standaloneBMUpdateURL}\n`);
 
-// Generates the Blue Marble JS file that contains all external resources
+// Generates the Calquyt JS file that contains all external resources
 fs.writeFileSync(`dist/${standaloneName}.user.js`, standaloneBMjs, 'utf-8');
 
 console.info(`${consoleStyle.BLUE}Building 3 of 3...${consoleStyle.RESET}`);
 
-const greasyForkName = 'BlueMarble-For-GreasyFork'; // GreasyFork flavor name of file
-const greasyForkUpdateURL = `https://raw.githubusercontent.com/SwingTheVine/Wplace-BlueMarble/main/dist/${greasyForkName}.user.js`;
+const greasyForkName = 'Calquyt-For-GreasyFork'; // GreasyFork flavor name of file
 
 let greasyForkBMjs = metaContent + resultEsbuildJS.text; // Gets the unobfuscated code and adds the metadata banner
 
 // Updates the name of the CSS location
-greasyForkBMjs = greasyForkBMjs.replace(/(.*\/\/\s+\@resource\s+CSS-BM-File.*)(BlueMarble\.user\.css)(.*)/gi, `$1${greasyForkName}.user.css$3`);
+greasyForkBMjs = greasyForkBMjs.replace(/(.*\/\/\s+\@resource\s+CSS-BM-File.*)(Calquyt\.user\.css)(.*)/gi, `$1${greasyForkName}.user.css$3`);
 // Don't use the multiline flag or everything will break!
 
-// Updates the update/download URLs
-greasyForkBMjs = greasyForkBMjs.replace(/\/\/\s+\@updateURL\s+https.*\r?\n?/g, `// @updateURL       ${greasyForkUpdateURL}\n`);
-greasyForkBMjs = greasyForkBMjs.replace(/\/\/\s+\@downloadURL\s+https.*\r?\n?/g, `// @downloadURL     ${greasyForkUpdateURL}\n`);
 
 // Bundles the CSS files without minification
 esbuild.build({

@@ -1,8 +1,8 @@
 import Overlay from "./Overlay";
 
-/** The overlay builder for the settings window in Blue Marble.
+/** The overlay builder for the settings window in Calquyt.
  * The logic for this window is managed in {@link SettingsManager}
- * @description This class handles the overlay UI for the settings window of the Blue Marble userscript.
+ * @description This class handles the overlay UI for the settings window of the Calquyt userscript.
  * @class WindowSettings
  * @since 0.91.11
  * @see {@link Overlay} for examples

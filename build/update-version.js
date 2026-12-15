@@ -11,8 +11,8 @@ console.info(`${consoleStyle.BLUE}Starting update-version...${consoleStyle.RESET
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf-8'));
 const version = pkg.version;
 
-let meta = fs.readFileSync('src/BlueMarble.meta.js', 'utf-8');
+let meta = fs.readFileSync('src/Calquyt.meta.js', 'utf-8');
 meta = meta.replace(/@version\s+[\d.]+/, `@version         ${version}`);
 
-fs.writeFileSync('src/BlueMarble.meta.js', meta);
+fs.writeFileSync('src/Calquyt.meta.js', meta);
 console.debug(`${consoleStyle.GREEN}Updated${consoleStyle.RESET} userscript version to ${consoleStyle.MAGENTA}${version}${consoleStyle.RESET}`);

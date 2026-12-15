@@ -169,7 +169,7 @@ export function negativeSafeModulo(a, b) {
 /** Styling for console logs.
  * This only affects the console in Browser Dev Tools.
  * 
- * I keep forgetting my color styling format for Blue Marble, so here it is:
+ * I keep forgetting my color styling format for Calquyt, so here it is:
  * * Executor - BLUE
  * * Very Important Name - MAGENTA
  * * Dynamic Values - CYAN
@@ -282,7 +282,7 @@ export function numberToEncoded(number, encoding = defaultEncoding) {
   // If the number passed in is not a number...
   if (typeof number !== 'number') {
     // Encoding a non-number (but treating it as if it were a number) will produce garbage data.
-    // Typically, Blue Marble would throw an error to the console log, and return zero.
+    // Typically, Calquyt would throw an error to the console log, and return zero.
     // However, this function is commonly used to save data.
     // If we return zero, it would result in "unexplained" data loss. (Which, could be massive or cascading, since values don't stop modifying each other after the initial failure)
     // If we continue, it would result in corrupted save data.
@@ -523,24 +523,24 @@ export function selectAllCoordinateInputs(document) {
   return coords;
 }
 
-/** Processes the palette used for Blue Marble.
+/** Processes the palette used for Calquyt.
  * Each ID is sorted from smallest to largest.
  * Color ID's are integers, which can be negative.
- * Custom colors have been added for the Blue Marble purposes.
+ * Custom colors have been added for the Calquyt purposes.
  * Wplace palette colors have not been modified.
  * @since 0.88.6
  */
-export function colorpaletteForBlueMarble(tolerance) {
+export function colorpaletteForCalquyt(tolerance) {
 
   const colorpaletteBM = colorpalette.map(color => ({ ...color })); // Makes a copy
 
-  // Adds the Blue Marble color for "erased" and "other" pixels to the palette list
+  // Adds the Calquyt color for "erased" and "other" pixels to the palette list
   colorpaletteBM.unshift({ "id": -1,  "premium": false, "name": "Erased",      "rgb": [222, 250, 206] });
   colorpaletteBM.unshift({ "id": -2,  "premium": false, "name": "Other",       "rgb": [  0,   0,   0] });
 
   const lookupTable = new Map();
 
-  // For each color in Blue Marble's palette...
+  // For each color in Calquyt's palette...
   for (const color of colorpaletteBM) {
     if ((color.id == 0) || (color.id == -2)) continue; // skip Transparent or Other colors
 

@@ -7,7 +7,6 @@ import ApiManager from './apiManager.js';
 import TemplateManager from './templateManager.js';
 import { consoleLog, consoleWarn, consoleInfo, waitForDOMReady, consoleCSS } from './utils.js';
 import WindowMain from './WindowMain.js';
-import WindowTelemetry from './WindowTelemetry.js';
 import SettingsManager from './settingsManager.js';
 import WindowCredits from './WindowCredits.js';
 import WindowWizard from './WindowWizard.js';
@@ -25,7 +24,7 @@ console.debug(`%c${name}%c: Top of top-level execution.`, consoleCSS.BLUE, conso
 const spyCodeInjection = () => {
 
   const script = document.currentScript; // Gets the current script HTML Script Element
-  const name = script?.getAttribute('bm-name') || 'Blue Marble'; // Gets the name value that was passed in. Defaults to "Blue Marble" if nothing was found
+  const name = script?.getAttribute('bm-name') || 'Calquyt'; // Gets the name value that was passed in. Defaults to "Calquyt" if nothing was found
   const consoleStyle = script?.getAttribute('bm-cStyle') || ''; // Gets the console style value that was passed in. Defaults to no styling if nothing was found
   const fetchedBlobQueue = new Map(); // Blobs being processed
 
@@ -36,12 +35,35 @@ const spyCodeInjection = () => {
 
   console.debug(`%c${name} Thread%c: (2/3) Spy code finished retrieving window.fetch`, consoleStyle, '');
 
+  /** Tells who requested a tile image, so that each caller gets a tile it can read.
+   * - 'render': MapLibre's image queue, which always sets `accept: image/webp,*\/*`. Gets the 3x overlay.
+   * - 'picker': wplace's color picker, which calls `fetch(url, {})`. Gets a 1x tile with template colors.
+   * - null: any other tile reader (export, template analysis...). Gets the original tile.
+   * @param {Array} args - The arguments given to `fetch`
+   * @returns {'render' | 'picker' | null} The kind of request
+   */
+  function getTileRequestKind(args) {
+    try {
+      const [input, init] = args;
+      const headers = new Headers((input instanceof Request) ? input.headers : undefined);
+      new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+      if ((headers.get('accept') || '').includes('image/webp')) {return 'render';}
+
+      const isEmptyInit = (args.length == 2) && (init?.constructor == Object) && (Object.keys(init).length == 0);
+      if ((typeof input == 'string') && isEmptyInit) {return 'picker';}
+
+      return null;
+    } catch (exception) {
+      return 'render'; // Unknown shape: keep the previous behaviour (process the tile)
+    }
+  }
+
   // Overrides the fetch function on the window
   function fetchHookFactory_Build(possiblyHookedFetch) {
     // This function assignment is specifically referred to as a "fetch hook"
-    // It contains Blue Marble's code to filter which network requests are sent to Blue Marble.
+    // It contains Calquyt's code to filter which network requests are sent to Calquyt.
     // It contains the code that *receives* pixel tiles.
-    // It contains the code that sends the pixel tiles to Blue Marble.
+    // It contains the code that sends the pixel tiles to Calquyt.
     // However, it does NOT contains the code that *resolves* the pixel tile network requests.
     // All other types of network requests are resolved here though.
 
@@ -93,8 +115,11 @@ const spyCodeInjection = () => {
           .catch(err => {
             console.error(`%c${name} Opener%c: Failed to send %cJSON%c message about endpoint: "${endpointName}"! Error: `, consoleStyle, '', 'color: magenta;', '', err);
           });
-      } else if (contentType.includes('image/') && (!endpointName.includes('openfreemap') && !endpointName.includes('maps'))) {
-        // Fetch custom for all images but opensourcemap
+      } else if (contentType.includes('image/') && (!endpointName.includes('openfreemap') && !endpointName.includes('maps')) && getTileRequestKind(args)) {
+        // Fetch custom for all images but opensourcemap.
+        // Callers other than the map renderer read the tile at 1x: they must never get the 3x overlay
+        // (see `getTileRequestKind`).
+        const requestKind = getTileRequestKind(args);
 
         const blink = Date.now(); // Current time
 
@@ -172,7 +197,7 @@ const spyCodeInjection = () => {
           // Returns the manipulated blob as a Promise
           // The Promise will wait X finite time to resolve, before returning the original response.
           // Otherwise, the spy code will wait for a message on the window that matches the UUID of the blob (main scenario).
-          // It is expected that Blue Marble is the sender of the message on the window, but it does not *have* to be Blue Marble.
+          // It is expected that Calquyt is the sender of the message on the window, but it does not *have* to be Calquyt.
           // When the spy code receives the message, the Promise is fufilled (elsewhere in the code).
           return new Promise((resolve) => {
 
@@ -213,6 +238,7 @@ const spyCodeInjection = () => {
                 blobID: blobUUID,
                 blobData: blob,
                 blink: blink,
+                requestKind: requestKind,
               }
             }))
             
@@ -236,7 +262,7 @@ const spyCodeInjection = () => {
       // ...the network request, then look elsewhere in the Spy Code. It is not in the fetch hook.
       // However, the code to create the Response is in here.
 
-      return response; // Returns the original response, because it did not match anything Blue Marble uses
+      return response; // Returns the original response, because it did not match anything Calquyt uses
     };
   }
 
@@ -323,7 +349,7 @@ function inject(injectCodeName, callback, uuid) {
 // The code will be injected into <html>, which should exist at this point
 inject('Spy Code', spyCodeInjection);
 
-console.debug(`%c${name}%c: Blue Marble after spy code injected.`, consoleCSS.BLUE, consoleCSS.RESET);
+console.debug(`%c${name}%c: Calquyt after spy code injected.`, consoleCSS.BLUE, consoleCSS.RESET);
 
 // ----- START OF BLUE MARBLE EXECUTION -----
 (async () => {
@@ -331,15 +357,15 @@ console.debug(`%c${name}%c: Blue Marble after spy code injected.`, consoleCSS.BL
 
   const prayThisIsNotTrue = document.querySelector('#bm-window-main');
   
-  // If Blue Marble has already initalized, don't initalize this copy of Blue Marble
+  // If Calquyt has already initalized, don't initalize this copy of Calquyt
   if (prayThisIsNotTrue) {
     // Unfortunatly, there are multiple copies of the spy code running now, but that can't be bad riiiiiiight?
 
-    // Since Blue Marble is already initalized, we can modify the window before building the window :melting_face:
-    new WindowMain(name, version).handleDisplayError('You have multiple copies of Blue Marble running! Open your userscript manager and disable all but one.');
+    // Since Calquyt is already initalized, we can modify the window before building the window :melting_face:
+    new WindowMain(name, version).handleDisplayError('You have multiple copies of Calquyt running! Open your userscript manager and disable all but one.');
 
-    // Crash this instance of Blue Marble so we don't cause race conditions, overlapping UI, etc.
-    throw new Error(`Blue Marble has already initalized! Do you have multiple copies of Blue Marble running simultaneously?`);
+    // Crash this instance of Calquyt so we don't cause race conditions, overlapping UI, etc.
+    throw new Error(`Calquyt has already initalized! Do you have multiple copies of Calquyt running simultaneously?`);
   }
 
   // Imports the CSS file from dist folder on github
@@ -410,34 +436,20 @@ console.debug(`%c${name}%c: Blue Marble after spy code injected.`, consoleCSS.BL
     }));
   }
 
-  setInterval(() => apiManager.sendHeartbeat(version), 1000 * 60 * 30); // Sends a heartbeat every 30 minutes
 
-  // The current "version" of the data collection agreement
-  // Increment by 1 to retrigger the telemetry window
-  const currentTelemetryVersion = 1;
-
-  // The last "version" of the data collection agreement that the user agreed too
-  const previousTelemetryVersion = userSettings?.telemetry;
-  console.debug(`%c${name}%c: Telemetry value is %c${previousTelemetryVersion}%c.`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET);
 
 
 
   // Waits until the DOM is ready, before attempting to observe or modify the DOM tree
-  consoleInfo(`%c${name}%c: Halting %cBlue Marble%c execution until the DOM is ready...`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
+  consoleInfo(`%c${name}%c: Halting %cCalquyt%c execution until the DOM is ready...`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
   await waitForDOMReady();
-  consoleInfo(`%c${name}%c: DOM is ready! Resuming %cBlue Marble%c execution...`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
+  consoleInfo(`%c${name}%c: DOM is ready! Resuming %cCalquyt%c execution...`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
 
 
 
-  // If the user has not agreed to the current data collection terms, we need to show the Telemetry window.
-  if ((previousTelemetryVersion == undefined) || (previousTelemetryVersion < currentTelemetryVersion)) {
-    const windowTelemetry = new WindowTelemetry(name, version, currentTelemetryVersion, userSettings?.uuid);
-    windowTelemetry.setApiManager(apiManager);
-    windowTelemetry.buildWindow(); // Asks the user if they want to enable telemetry
-  }
 
   console.debug(`%c${name}%c: Building %cMain Window%c...`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
-  windowMain.buildWindow(); // Builds the main Blue Marble window
+  windowMain.buildWindow(); // Builds the main Calquyt window
 
   apiManager.spontaneousResponseListener(windowMain); // Reads spontaneous fetch responces
   // Note: Once `windowMain` manages it's own window content, this line should be moved up as far as possible
@@ -482,7 +494,7 @@ console.debug(`%c${name}%c: Blue Marble after spy code injected.`, consoleCSS.BL
     filter.buildWindow();
   }
 
-  console.debug(`%c${name}%c: End of Blue Marble file.`, consoleCSS.BLUE, consoleCSS.RESET);
+  console.debug(`%c${name}%c: End of Calquyt file.`, consoleCSS.BLUE, consoleCSS.RESET);
 
   consoleLog(`%c${name}%c (%c${version}%c) userscript has loaded!`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET);
 

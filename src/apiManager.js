@@ -43,7 +43,7 @@ export default class ApiManager {
       const dataJSON = data['jsonData']; // The JSON response, if any
 
       // If the message body does not exist, return early
-      // If the message was NOT intended for Blue Marble, or everyone, then return early
+      // If the message was NOT intended for Calquyt, or everyone, then return early
       if (!data || !(data['source']?.includes('blue-marble') || data['source']?.includes('*'))) {return;}
 
       // Return early if the message was not meant for this event listener
@@ -56,7 +56,7 @@ export default class ApiManager {
 
       console.debug(`%c${this.name}%c: Received NEWS message about "%c${endpointText}%c"`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
 
-      // Each case contains information Blue Marble can use, but does not require a event/message response
+      // Each case contains information Calquyt can use, but does not require a event/message response
       switch (endpointText) {
 
         case 'me': // Request to retrieve user data
@@ -188,14 +188,14 @@ export default class ApiManager {
       }
     });
 
-    // Triggers whenever something needs Blue Marble to do something.
+    // Triggers whenever something needs Calquyt to do something.
     // These events need responses.
     document.addEventListener('BM_REQUEST_STREAM', async (event) => {
 
       const data = event.detail; // The message body
 
       // If the message body does not exist, return early
-      // If the message was NOT intended for Blue Marble, or everyone, then return early
+      // If the message was NOT intended for Calquyt, or everyone, then return early
       if (!data || !(data['source']?.includes('blue-marble') || data['source']?.includes('*'))) {return;}
 
       // Return early if the message was not meant for this event listener
@@ -208,7 +208,7 @@ export default class ApiManager {
 
       console.debug(`%c${this.name}%c: Received REQUEST message about "%c${endpointText}%c"`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET);
 
-      // Each case is something that Blue Marble can use from the fetch.
+      // Each case is something that Calquyt can use from the fetch.
       // For instance, if the fetch was for "me", we can update the overlay stats
       switch (endpointText) {
         
@@ -229,7 +229,10 @@ export default class ApiManager {
           try {
 
             // Draws the templates on the tile blob
-            const templateBlob = await this.templateManager.drawTemplateOnTile(blobData, tileCoordsTile);
+            // The color picker reads tiles at 1x: it gets the template colors instead of the 3x overlay
+            const templateBlob = (data['requestKind'] == 'picker')
+              ? await this.templateManager.drawTemplateColorsOnTile(blobData, tileCoordsTile)
+              : await this.templateManager.drawTemplateOnTile(blobData, tileCoordsTile);
             console.debug(`%c${this.name}%c: Finished drawing templates on tile blob (%c${blobUUID}%c) in %c${(Date.now() - timer) / 1000}%c seconds!`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET);
 
             // Sends a message on the window, which contains the processed tile blob.
@@ -260,123 +263,4 @@ export default class ApiManager {
     });
   }
 
-  // Sends a heartbeat to the telemetry server
-  async sendHeartbeat(version) {
-
-    console.info(`%c${this.name}%c: Sending heartbeat to telemetry server...`, consoleCSS.BLUE, consoleCSS.RESET);
-
-    let userSettings = await GM.getValue('bmUserSettings', '{}');
-    userSettings = JSON.parse(userSettings);
-
-    if (!userSettings || !userSettings.telemetry || !userSettings.uuid) {
-      console.info(`Telemetry is disabled, because %c${!userSettings ? 'userSettings' : !userSettings.telemetry ? 'userSettings.telemetry' : 'userSettings.uuid'}%c is "%c${!userSettings ? typeof userSettings : !userSettings.telemetry ? userSettings.telemetry : userSettings.uuid}%c"! Heartbeat will not be sent.`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET, consoleCSS.CYAN, consoleCSS.RESET);
-      return; // If telemetry is disabled, do not send heartbeat
-    }
-
-    // Obtains information about the user's computer
-    const ua = navigator.userAgent;
-    let browser = await this.getBrowserFromUA(ua);
-    let os = this.getOS(ua);
-
-    // Don't await. We are throwing data into the void, and we don't expect anything in return.
-    GM.xmlhttpRequest({
-      method: 'POST',
-      url: 'https://telemetry.thebluecorner.net/heartbeat',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      data: JSON.stringify({
-        uuid: userSettings.uuid,
-        version: version,
-        browser: browser,
-        os: os,
-      }),
-      onload: (response) => {
-        if (response.status !== 200) {
-          consoleError(`%c${this.name}%c: Failed to send heartbeat! Response: `, consoleCSS.BLUE, consoleCSS.RESET, response.statusText);
-        }
-      },
-      onerror: (error) => {
-        consoleError(`%c${this.name}%c: Error sending heartbeat! Error: `, consoleCSS.BLUE, consoleCSS.RESET, error);
-      }
-    });
-  }
-
-  async getBrowserFromUA(ua = navigator.userAgent) {
-    ua = ua || "";
-
-    // Opera
-    if (ua.includes("OPR/") || ua.includes("Opera")) return "Opera";
-
-    // Edge (Chromium-based uses "Edg/")
-    if (ua.includes("Edg/")) return "Edge";
-
-    // Vivaldi
-    if (ua.includes("Vivaldi")) return "Vivaldi";
-
-    // Yandex
-    if (ua.includes("YaBrowser")) return "Yandex";
-
-    // Kiwi (not guaranteed, but typically shows "Kiwi")
-    if (ua.includes("Kiwi")) return "Kiwi";
-
-    // Samsung's default internet browser
-    if (ua.includes("SamsungBrowser")) return "Samsung Internet";
-
-    // Brave (will probably not work, but I'm including it anyways)
-    if (navigator.brave && typeof navigator.brave.isBrave === "function") {
-      if (await navigator.brave.isBrave()) return "Brave";
-    }
-    // If it does not work, "Chrome" is reported instead
-
-    // Firefox
-    if (ua.includes("Firefox/")) return "Firefox";
-
-    // Chrome (catch-all for Chromium browsers)
-    if (ua.includes("Chrome/")) return "Chrome";
-
-    // Safari (must be after Chrome check)
-    if (ua.includes("Safari/")) return "Safari";
-
-    // Fallback
-    return 'Unknown';
-  }
-
-  getOS(ua = navigator.userAgent) {
-    ua = ua || "";
-
-    // Windows
-    if (/Windows NT 10\.0/i.test(ua)) return "Windows 10"; // Also Windows 11
-    if (/Windows NT 6\.3/i.test(ua)) return "Windows 8.1";
-    if (/Windows NT 6\.2/i.test(ua)) return "Windows 8";
-    if (/Windows NT 6\.1/i.test(ua)) return "Windows 7";
-    if (/Windows NT 6\.0/i.test(ua)) return "Windows Vista";
-    if (/Windows NT 5\.1|Windows XP/i.test(ua)) return "Windows XP";
-
-    // ChromeOS
-    if (/CrOS/i.test(ua)) return "ChromeOS"; // Also reports as Linux (because it is), so this must be returned before the Linux check
-
-    // MacOS
-    if (/Mac OS X 10[_\.]15/i.test(ua)) return "macOS Catalina"; // For privacy reasons, most browsers report this version
-    if (/Mac OS X 10[_\.]14/i.test(ua)) return "macOS Mojave";
-    if (/Mac OS X 10[_\.]13/i.test(ua)) return "macOS High Sierra";
-    if (/Mac OS X 10[_\.]12/i.test(ua)) return "macOS Sierra";
-    if (/Mac OS X 10[_\.]11/i.test(ua)) return "OS X El Capitan";
-    if (/Mac OS X 10[_\.]10/i.test(ua)) return "OS X Yosemite";
-    if (/Mac OS X 1[5-9][_\.]/i.test(ua)) return "macOS Sequoia or newer";
-    if (/Mac OS X 14[_\.]/i.test(ua)) return "macOS Sonoma";
-    if (/Mac OS X 13[_\.]/i.test(ua)) return "macOS Ventura";
-    if (/Mac OS X 12[_\.]/i.test(ua)) return "macOS Monterey";
-    if (/Mac OS X 11[_\.]/i.test(ua)) return "macOS Big Sur";
-    if (/Mac OS X 10[_\.]/i.test(ua)) return "macOS";
-
-    // Mobiles
-    if (/Android/i.test(ua)) return "Android";
-    if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
-
-    // FOSS
-    if (/Linux/i.test(ua)) return "Linux";
-
-    return "Unknown"; // Fallback
-  }
 }

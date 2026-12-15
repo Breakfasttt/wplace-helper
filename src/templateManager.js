@@ -1,6 +1,6 @@
 import SettingsManager from "./settingsManager";
 import Template from "./Template";
-import { base64ToUint8, colorpaletteForBlueMarble, consoleCSS, consoleDebug, consoleError, consoleInfo, consoleLog, consoleWarn, localizeNumber, numberToEncoded, sleep, viewCanvasInNewTab } from "./utils";
+import { base64ToUint8, colorpaletteForCalquyt, consoleCSS, consoleDebug, consoleError, consoleInfo, consoleLog, consoleWarn, localizeNumber, numberToEncoded, sleep, viewCanvasInNewTab } from "./utils";
 import WindowMain from "./WindowMain";
 import WindowWizard from "./WindowWizard";
 
@@ -101,7 +101,7 @@ export default class TemplateManager {
     this.tileSize = 1000; // The number of pixels in a tile. Assumes the tile is square
     this.drawMult = 3; // The enlarged size for each pixel. E.g. when "3", a 1x1 pixel becomes a 1x1 pixel inside a 3x3 area. MUST BE ODD
     this.paletteTolerance = 3; // Tolerance for how close an RGB value has to be in order to be considered a color. A tolerance of "3" means the sum of the RGB can be up to 3 away from the actual value.
-    this.paletteBM = colorpaletteForBlueMarble(this.paletteTolerance); // Retrieves the color palette BM will use as an Object containing multiple Uint32Arrays
+    this.paletteBM = colorpaletteForCalquyt(this.paletteTolerance); // Retrieves the color palette BM will use as an Object containing multiple Uint32Arrays
     
     // Template
     this.template = null; // The template image.
@@ -113,6 +113,16 @@ export default class TemplateManager {
     this.templatePixelsCorrect = null; // An object where the keys are the tile coords, and the values are Maps (BM palette color IDs) containing the amount of correctly placed pixels for that tile in this template
     /** Will contain all color ID's to filter @type {Map<number, boolean>} */
     this.shouldFilterColor = new Map();
+
+    // Rendered tile cache (wplace re-fetches the same tiles often)
+    /** Rendered tiles, oldest first. Key = tile coords + input hash + render state @type {Map<string, {blob: Blob, correct: Array<[Object, Map<number, number>]>}>} */
+    this.tileCache = new Map();
+    this.tileCacheMaxSize = 64; // Rendered 3x tiles are mostly transparent PNGs: a few hundred KB each
+    this.objectIDs = new WeakMap(); // Stable IDs for template instances, used in cache keys
+    this.nextObjectID = 1;
+
+    // Target rings around the last pixels to fill
+    this.ringThreshold = 30; // Rings are drawn on a tile when it has this many pixels to fill, or fewer
   }
 
   /** Updates the stored instance of the main window.
@@ -280,7 +290,7 @@ export default class TemplateManager {
     }
   }
 
-  /** Downloads all templates from Blue Marble's template storage.
+  /** Downloads all templates from Calquyt's template storage.
    * Specifically, it downloads all templates from cold storage.
    * These templates may NOT be loaded in memory (hot storage).
    * @since 0.88.474
@@ -544,7 +554,28 @@ export default class TemplateManager {
       return tileBlob; // No templates are on this tile. Return the original tile early
     }
     
+    // Obtains the highlight pattern
+    const highlightPattern = this.settingsManager?.userSettings?.highlight || [[2, 0, 0], [2, -1, 0], [2, 1, 0], [2, 0, -1], [2, 0, 1]]; // Default: template-colored "+" cross on pixels to fill
+
+    // Returns the cached render if neither the tile nor the render state changed since last time
+    const cacheKey = await this.#buildTileCacheKey(tileBlob, tileCoords, templatesToDraw, highlightPattern);
+    const cachedTile = this.#readTileCache(cacheKey);
+    if (cachedTile) {
+      for (const [instance, pixelsCorrect] of cachedTile.correct) {
+        instance.pixelCount['correct'] ??= {};
+        instance.pixelCount['correct'][tileCoords] = pixelsCorrect;
+      }
+      return cachedTile.blob;
+    }
+    const correctForCache = [];
+
     const tileBitmap = await createImageBitmap(tileBlob);
+
+    // The tile is read at 1x: the correct pixel calculation only needs one value per pixel (4 MB instead of 36 MB)
+    const tileReadCanvas = new OffscreenCanvas(this.tileSize, this.tileSize);
+    const tileReadContext = tileReadCanvas.getContext('2d', { willReadFrequently: true });
+    tileReadContext.drawImage(tileBitmap, 0, 0, this.tileSize, this.tileSize);
+    const tileBeforeTemplates32 = new Uint32Array(tileReadContext.getImageData(0, 0, this.tileSize, this.tileSize).data.buffer);
 
     const canvas = new OffscreenCanvas(drawSize, drawSize);
     const context = canvas.getContext('2d');
@@ -558,12 +589,10 @@ export default class TemplateManager {
 
     context.clearRect(0, 0, drawSize, drawSize); // Draws transparent background
     context.drawImage(tileBitmap, 0, 0, drawSize, drawSize); // Draw tile to canvas
+    tileBitmap.close();
 
-    const tileBeforeTemplates = context.getImageData(0, 0, drawSize, drawSize);
-    const tileBeforeTemplates32 = new Uint32Array(tileBeforeTemplates.data.buffer);
-
-    // Obtains the highlight pattern
-    const highlightPattern = this.settingsManager?.userSettings?.highlight || [[2, 0, 0]];
+    const pixelsToFill = []; // Centers (3x coords) of the pixels still to fill on this tile, for all templates (first few only)
+    let pixelsToFillCount = 0; // How many pixels are still to fill on this tile, for all templates
     // The code demands that a highlight pattern always exists.
     // Therefore, to disable highlighting, the highlight pattern is `[[2, 0, 0]]`.
     // `[[2, 0, 0]]` is special, and will skip the highlighting code altogether.
@@ -613,7 +642,9 @@ export default class TemplateManager {
       const timer = performance.now();
       const {
         correctPixels: pixelsCorrect,
-        filteredTemplate: templateAfterFilter
+        filteredTemplate: templateAfterFilter,
+        pixelsToFill: templatePixelsToFill,
+        pixelsToFillCount: templatePixelsToFillCount
       } = this.#calculateCorrectPixelsOnTile_And_FilterTile({
         tile: tileBeforeTemplates32,
         template: templateBeforeFilter32,
@@ -621,6 +652,9 @@ export default class TemplateManager {
         highlightPattern: highlightPattern,
         highlightDisabled: highlightDisabled
       });
+      pixelsToFillCount += templatePixelsToFillCount;
+      if (pixelsToFill.length <= this.ringThreshold) {pixelsToFill.push(...templatePixelsToFill);}
+      correctForCache.push([template.instance, pixelsCorrect]);
 
       let pixelsCorrectTotal = 0;
       const transparentColorID = 0;
@@ -654,6 +688,168 @@ export default class TemplateManager {
       template.instance.pixelCount['correct'][tileCoords] = pixelsCorrect;
     }
 
+    // Target rings: when only a few pixels are left on this tile, circle them so they can be found while zoomed out
+    const ringsEnabled = !this.settingsManager?.userSettings?.flags?.includes('rg-off');
+    if (ringsEnabled && (pixelsToFillCount > 0) && (pixelsToFillCount <= this.ringThreshold)) {
+      this.#drawTargetRings(context, pixelsToFill);
+    }
+
+    const renderedBlob = await canvas.convertToBlob({ type: 'image/png' });
+    this.#writeTileCache(cacheKey, { blob: renderedBlob, correct: correctForCache });
+    return renderedBlob;
+  }
+
+  /** Draws a target ring around each pixel to fill.
+   * @param {OffscreenCanvasRenderingContext2D} context - The 3x tile context
+   * @param {Array<[number, number]>} pixelsToFill - Pixel centers, in 3x tile coordinates
+   * @since 0.97.1
+   */
+  #drawTargetRings(context, pixelsToFill) {
+
+    const radius = this.drawMult * 8; // 8 pixels around the target pixel
+
+    context.save();
+    context.beginPath();
+    for (const [centerX, centerY] of pixelsToFill) {
+      context.moveTo(centerX + 0.5 + radius, centerY + 0.5);
+      context.arc(centerX + 0.5, centerY + 0.5, radius, 0, Math.PI * 2);
+    }
+
+    // Dark outline then bright core: readable on any background
+    context.lineWidth = 6;
+    context.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+    context.stroke();
+    context.lineWidth = 3;
+    context.strokeStyle = '#ff2bd6';
+    context.stroke();
+    context.restore();
+  }
+
+  /** Builds the cache key of a rendered tile.
+   * Any change to the tile pixels, the templates on it, the hidden colors or the highlight settings gives another key.
+   * @param {Blob} tileBlob - The original tile
+   * @param {string} tileCoords - The padded tile coordinates
+   * @param {Array<Object>} templatesToDraw - The templates drawn on this tile
+   * @param {Array<number[]>} highlightPattern - The highlight pattern in use
+   * @returns {Promise<string>} The cache key
+   * @since 0.97.1
+   */
+  async #buildTileCacheKey(tileBlob, tileCoords, templatesToDraw, highlightPattern) {
+
+    const digest = await crypto.subtle.digest('SHA-1', await tileBlob.arrayBuffer());
+    const tileHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+
+    const objectID = (object) => {
+      if (!object) {return 0;}
+      if (!this.objectIDs.has(object)) {this.objectIDs.set(object, this.nextObjectID++);}
+      return this.objectIDs.get(object);
+    };
+
+    // Instance + chunk identity + position: a moved or re-imported template never hits an old render
+    const templateIDs = templatesToDraw.map(template =>
+      `${objectID(template.instance)}:${objectID(template.chunked32)}:${template.instance.sortID}:${template.pixelCoords.join(',')}`
+    );
+
+    const hiddenColors = [...this.shouldFilterColor].filter(([, hidden]) => hidden).map(([colorID]) => colorID).sort((a, b) => a - b);
+
+    return JSON.stringify([tileCoords, tileHash, templateIDs, hiddenColors, highlightPattern, this.settingsManager?.userSettings?.flags ?? []]);
+  }
+
+  /** Reads a rendered tile from the cache, and marks it as recently used.
+   * @param {string} key - The cache key
+   * @returns {{blob: Blob, correct: Array} | undefined} The cached render
+   * @since 0.97.1
+   */
+  #readTileCache(key) {
+    const entry = this.tileCache.get(key);
+    if (!entry) {return undefined;}
+    this.tileCache.delete(key);
+    this.tileCache.set(key, entry); // Moves it to the most recent end
+    return entry;
+  }
+
+  /** Stores a rendered tile in the cache, dropping the least recently used ones.
+   * @param {string} key - The cache key
+   * @param {{blob: Blob, correct: Array}} entry - The render to keep
+   * @since 0.97.1
+   */
+  #writeTileCache(key, entry) {
+    this.tileCache.set(key, entry);
+    while (this.tileCache.size > this.tileCacheMaxSize) {
+      this.tileCache.delete(this.tileCache.keys().next().value);
+    }
+  }
+
+  /** Draws the template colors on the specified tile, at 1x scale.
+   * Used to answer wplace's color picker: the picker reads the tile at its native size,
+   * so every template pixel replaces the canvas pixel below it.
+   * Erased (#deface) template pixels become transparent. Hidden colors are ignored.
+   * @param {Blob} tileBlob - The pixels that are placed on a tile
+   * @param {Array<number>} tileCoords - The tile coordinates [x, y]
+   * @returns {Promise<Blob>} The 1x tile with template colors on top
+   * @since 0.96.1
+   */
+  async drawTemplateColorsOnTile(tileBlob, tileCoords) {
+
+    if (!this.templatesShouldBeDrawn) {return tileBlob;}
+
+    const tileKey = tileCoords[0].toString().padStart(4, '0') + ',' + tileCoords[1].toString().padStart(4, '0');
+
+    // Template tiles for this tile, lowest draw priority first
+    const templateTiles = [...this.templatesArray]
+      .sort((a, b) => a.sortID - b.sortID)
+      .flatMap(template => Object.keys(template.chunked)
+        .filter(tile => tile.startsWith(tileKey))
+        .map(tile => ({
+          bitmap: template.chunked[tile],
+          template32: template.chunked32?.[tile],
+          pixelCoords: tile.split(',').slice(2).map(Number)
+        }))
+      )
+      .filter(templateTile => !!templateTile.template32);
+
+    if (templateTiles.length == 0) {return tileBlob;}
+
+    const tileBitmap = await createImageBitmap(tileBlob);
+    const size = tileBitmap.width; // Native tile size, as the caller expects it
+    const canvas = new OffscreenCanvas(size, size);
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.imageSmoothingEnabled = false;
+    context.drawImage(tileBitmap, 0, 0, size, size);
+
+    const tileData = context.getImageData(0, 0, size, size);
+    const tile32 = new Uint32Array(tileData.data.buffer);
+    const mult = this.drawMult;
+    const center = Math.floor(mult / 2);
+    const erasedRGB = 0xCEFADE; // #deface, as stored in a little-endian Uint32 (ABGR)
+
+    for (const { bitmap, template32, pixelCoords } of templateTiles) {
+
+      const templateWidth = bitmap.width; // Width of the 3x template tile
+      const pixelsWide = Math.floor(templateWidth / mult);
+      const pixelsHigh = Math.floor(bitmap.height / mult);
+      const [originX, originY] = pixelCoords;
+
+      for (let y = 0; y < pixelsHigh; y++) {
+
+        const tileY = originY + y;
+        if (tileY >= size) {break;}
+
+        for (let x = 0; x < pixelsWide; x++) {
+
+          const tileX = originX + x;
+          if (tileX >= size) {break;}
+
+          // The template color sits in the center sub-pixel of each 3x3 block
+          const templatePixel = template32[((y * mult) + center) * templateWidth + (x * mult) + center];
+          if ((templatePixel >>> 24) == 0) {continue;} // Transparent template pixel: keep the canvas
+
+          tile32[tileY * size + tileX] = ((templatePixel & 0xFFFFFF) == erasedRGB) ? 0 : templatePixel;
+        }
+      }
+    }
+
+    context.putImageData(tileData, 0, 0);
     return await canvas.convertToBlob({ type: 'image/png' });
   }
 
@@ -664,13 +860,13 @@ export default class TemplateManager {
 
     consoleDebug(`%c${this.name}%c: Importing %cJSON%c for templates...\nJSON:`, consoleCSS.BLUE, consoleCSS.RESET, consoleCSS.MAGENTA, consoleCSS.RESET, json);
 
-    // If the passed in JSON is a Blue Marble template object...
+    // If the passed in JSON is a Calquyt template object...
     if (json?.whoami == 'BlueMarble') {
-      await this.#parseBlueMarble(json); // ...parse the template object as Blue Marble
+      await this.#parseBlueMarble(json); // ...parse the template object as Calquyt
     }
   }
 
-  /** Parses the Blue Marble JSON object
+  /** Parses the Calquyt JSON object
    * @param {string} json - The JSON string to parse
    * @since 0.72.13
    */
@@ -717,10 +913,10 @@ export default class TemplateManager {
     } else {
       // We don't know what the schema is. Unsupported?
 
-      this.windowMain.handleDisplayError(`Template version ${schemaVersion} is unsupported.\nUse Blue Marble version ${scriptVersion} or load a new template.`);
+      this.windowMain.handleDisplayError(`Template version ${schemaVersion} is unsupported.\nUse Calquyt version ${scriptVersion} or load a new template.`);
     }
 
-    /** Loads schema of Blue Marble template storage
+    /** Loads schema of Calquyt template storage
      * @param {Object} params - Object containing parameters
      * @param {number} params.tileSize - Size of tile
      * @param {number} params.drawMult - Tile scale multiplier
@@ -828,7 +1024,7 @@ export default class TemplateManager {
    * @param {Array<Number, Number, Number, Number>} params.templateInfo - Information about template location and size
    * @param {Array<number[]>} params.highlightPattern - The highlight pattern selected by the user
    * @param {boolean} params.highlightDisabled - Should highlighting be disabled?
-   * @returns {{correctPixels: Map<number, number>, filteredTemplate: Uint32Array}} A Map containing the color IDs (keys) and how many correct pixels there are for that color (values)
+   * @returns {{correctPixels: Map<number, number>, filteredTemplate: Uint32Array, pixelsToFill: Array<[number, number]>, pixelsToFillCount: number}} A Map containing the color IDs (keys) and how many correct pixels there are for that color (values)
    */
   #calculateCorrectPixelsOnTile_And_FilterTile({
     tile: tile32, 
@@ -842,8 +1038,6 @@ export default class TemplateManager {
     const pixelSize = this.drawMult;
 
     // Tile information
-    const tileWidth = this.tileSize * pixelSize;
-    const tileHeight = tileWidth;
     const tilePixelOffsetY = -1; // Shift off of target template pixel to target on tile. E.g. "-1" would be the pixel above the template pixel on the tile
     const tilePixelOffsetX = 0; // Shift off of target template pixel to target on tile. E.g. "-1" would be the pixel to the left of the template pixel on the tile
 
@@ -862,8 +1056,11 @@ export default class TemplateManager {
 
     const { palette: _, LUT: lookupTable } = this.paletteBM; // Obtains the palette and LUT
 
-    // Makes a copy of the color palette Blue Marble uses, turns it into a Map, and adds data to count the amount of each color
+    // Makes a copy of the color palette Calquyt uses, turns it into a Map, and adds data to count the amount of each color
     const _colorpalette = new Map(); // Temp color palette
+
+    const pixelsToFill = []; // Centers (3x tile coords) of template pixels that are not placed correctly yet (first few only)
+    let pixelsToFillCount = 0; // How many template pixels are not placed correctly yet
 
     // For each center pixel...
     for (let templateRow = 1; templateRow < templateHeight; templateRow += pixelSize) {
@@ -878,7 +1075,8 @@ export default class TemplateManager {
         const tileColumn = (templateCoordX + templateColumn) + tilePixelOffsetX; // Template offset + current column
         
         // Retrieves the targeted pixels
-        const tilePixelAbove = tile32[(tileRow * tileWidth) + tileColumn];
+        // The tile is read at 1x: the 3x sub-pixel maps back to its source pixel
+        const tilePixelAbove = tile32[(Math.floor(tileRow / pixelSize) * this.tileSize) + Math.floor(tileColumn / pixelSize)];
         const templatePixel = template32[(templateRow * templateWidth) + templateColumn];
 
         // Obtains the alpha channel of the targeted pixels
@@ -935,6 +1133,18 @@ export default class TemplateManager {
           }
         }
         // -----     END OF ERASED     -----
+
+        // -----    PIXELS TO FILL     -----
+        // Template pixel shown to the user, and not placed correctly yet (an Erased pixel is done once the tile is transparent)
+        if ((templatePixelAlpha > tolerance) && !this.shouldFilterColor.get(bestTemplateColorID)) {
+          const isPixelDone = (bestTemplateColorID == -1) ? (tilePixelAlpha <= tolerance) : (bestTileColorID == bestTemplateColorID);
+          if (!isPixelDone) {
+            pixelsToFillCount++;
+            // Only the first few are kept: rings are drawn when few pixels are left
+            if (pixelsToFill.length <= this.ringThreshold) {pixelsToFill.push([templateCoordX + templateColumn, templateCoordY + templateRow]);}
+          }
+        }
+        // ----- END OF PIXELS TO FILL  -----
 
         // -----     HIGHLIGHTING      -----
 
@@ -1002,6 +1212,6 @@ export default class TemplateManager {
     }
 
     console.debug(`%c${this.name}%c: List of template pixels that match the tile: `, consoleCSS.BLUE, consoleCSS.RESET, _colorpalette);
-    return { correctPixels: _colorpalette, filteredTemplate: template32 };
+    return { correctPixels: _colorpalette, filteredTemplate: template32, pixelsToFill: pixelsToFill, pixelsToFillCount: pixelsToFillCount };
   }
 }

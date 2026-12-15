@@ -13,7 +13,7 @@
   border: 0;
 }
 
-/* The Blue Marble windows */
+/* The Calquyt windows */
 .bm-window {
   position: fixed;
   background-color: rgba(21, 48, 99, 0.9);
@@ -38,7 +38,7 @@
   letter-spacing: 0.05em;
 }
 
-/* The Blue Marble windowed windows */
+/* The Calquyt windowed windows */
 .bm-window.bm-windowed {
   max-width: 300px;
 }
@@ -75,7 +75,7 @@
   pointer-events: auto;
 }
 
-/* The Blue Marble Favicon */
+/* The Calquyt Favicon */
 .bm-favicon {
   display: inline-block;
   height: 2.5em;

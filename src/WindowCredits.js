@@ -1,7 +1,7 @@
 import Overlay from "./Overlay";
 import { localizeDate } from "./utils";
 
-/** Manages the credits window for Blue Marble.
+/** Manages the credits window for Calquyt.
  * @class WindowCredits
  * @since 0.90.9
  * @see {@link Overlay} for examples
@@ -123,7 +123,7 @@ export default class WindowCredits extends Overlay {
           .addBr().buildElement()
           .addHr().buildElement()
           .addBr().buildElement()
-          .addSpan({'textContent': '"Blue Marble" userscript is made by SwingTheVine.'}).buildElement()
+          .addSpan({'textContent': '"Calquyt" is a fork of the "Blue Marble" userscript, made by SwingTheVine.'}).buildElement()
           .addBr().buildElement()
           .addSpan({'innerHTML': 'The <a href="https://bluemarble.lol/" target="_blank" rel="noopener noreferrer">Blue Marble Website</a> is made by <a href="https://github.com/crqch" target="_blank" rel="noopener noreferrer">crqch</a>.'}).buildElement()
           .addBr().buildElement()

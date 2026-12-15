@@ -1,7 +1,7 @@
 import { consoleError, consoleInfo, consoleLog, consoleWarn } from "./utils";
 
-/** The overlay builder for the Blue Marble script.
- * @description This class handles the overlay UI for the Blue Marble script.
+/** The overlay builder for the Calquyt script.
+ * @description This class handles the overlay UI for the Calquyt script.
  * @class Overlay
  * @since 0.0.2
  * @example
@@ -1211,7 +1211,7 @@ export default class Overlay {
     }
   }
 
-  /** Handles the minimization logic for windows spawned by Blue Marble
+  /** Handles the minimization logic for windows spawned by Calquyt
    * @param {HTMLButtonElement} button - The UI button that triggered this minimization event
    * @since 0.88.142
   */
@@ -1426,7 +1426,7 @@ export default class Overlay {
    * (i.e. if you refresh the tab, your overlapping windows will be stacked exactly the same as before you refreshed)
    * If the window does not exist in the DOM tree, and the window is being built, don't request a draw depth.
    * If the window exists in the DOM tree, and the window is being built, the draw depth should be requested.
-   * The window must have a Blue Marble ID. This should always be true, unless you try to apply draw depth to something that is *not* a Blue Marble window.
+   * The window must have a Calquyt ID. This should always be true, unless you try to apply draw depth to something that is *not* a Calquyt window.
    * 
    * @param {number} [requestedDrawDepth] - The draw depth to (possibly) be inserted at
    * @returns {number} The draw depth your new window will use

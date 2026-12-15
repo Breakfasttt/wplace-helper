@@ -5,15 +5,15 @@ import WindowCredits from "./WindowCredits";
 import WindowFilter from "./WindowFilter";
 import WindowWizard from "./WindowWizard";
 
-/** The overlay builder for the main Blue Marble window.
- * @description This class handles the overlay UI for the main window of the Blue Marble userscript.
+/** The overlay builder for the main Calquyt window.
+ * @description This class handles the overlay UI for the main window of the Calquyt userscript.
  * @class WindowMain
  * @since 0.88.326
  * @see {@link Overlay} for examples
  */
 export default class WindowMain extends Overlay {
 
-  /** Constructor for the main Blue Marble window
+  /** Constructor for the main Calquyt window
    * @param {string} name - The name of the userscript
    * @param {string} version - The version of the userscript
    * @since 0.88.326
@@ -44,7 +44,7 @@ export default class WindowMain extends Overlay {
     });
   }
 
-  /** Creates the main Blue Marble window.
+  /** Creates the main Calquyt window.
    * Parent/child relationships in the DOM structure below are indicated by indentation.
    * @since 0.58.3
    */
@@ -106,7 +106,7 @@ export default class WindowMain extends Overlay {
       //   div.parentElement.appendChild(div); // When the window is clicked on, bring to top
       // }
     }).addDragbar()
-        .addButton({'class': 'bm-button-circle', 'textContent': wStartsExp ? '▼' : '▶', 'aria-label': wStartsExp ? 'Minimize window "Blue Marble"' : 'Unminimize window "Blue Marble"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
+        .addButton({'class': 'bm-button-circle', 'textContent': wStartsExp ? '▼' : '▶', 'aria-label': wStartsExp ? 'Minimize window "Calquyt"' : 'Unminimize window "Calquyt"', 'data-button-status': wStartsExp ? 'expanded' : 'collapsed'}, (instance, button) => {
           button.onclick = () => instance.handleMinimization(button);
           button.ontouchend = () => {button.click();}; // Needed ONLY to negate weird interaction with dragbar
         }).buildElement()
@@ -129,7 +129,7 @@ export default class WindowMain extends Overlay {
     .addDiv({'class': 'bm-window-content', 'style': wStartsExp ? '' : 'height: 0px; display: none;'})
       .addDiv({'class': 'bm-container'})
           .addImg({'class': 'bm-favicon', 'src': 'https://raw.githubusercontent.com/SwingTheVine/Wplace-BlueMarble/main/dist/assets/Favicon.png'}, (instance, img) => {
-            // Adds a birthday hat & confetti to the window if it is Blue Marble's birthday
+            // Adds a birthday hat & confetti to the window if it is Calquyt's birthday
             const date = new Date();
             const dayOfTheYear = Math.floor((date.getTime() - new Date(date.getFullYear(), 0, 1)) / (1000 * 60 * 60 * 24)) + 1;
             if (dayOfTheYear == 204) {
@@ -266,7 +266,7 @@ export default class WindowMain extends Overlay {
                   window.open('https://pepoafonso.github.io/color_converter_wplace/', '_blank', 'noopener noreferrer');
                 }
               }).buildElement()
-              .addButton({'class': 'bm-button-circle', 'innerHTML': '🌐', 'title': 'Official Blue Marble Website'}, (instance, button) => {
+              .addButton({'class': 'bm-button-circle', 'innerHTML': '🌐', 'title': 'Official Calquyt Website'}, (instance, button) => {
                 button.onclick = () => {
                   window.open('https://bluemarble.lol/', '_blank', 'noopener noreferrer');
                 }
@@ -307,7 +307,7 @@ export default class WindowMain extends Overlay {
     windowFilter.buildWindow();
   }
 
-  /** Handles pasting into the coordinate input boxes in the main Blue Marble window.
+  /** Handles pasting into the coordinate input boxes in the main Calquyt window.
    * @param {Overlay} instance - The Overlay class instance
    * @param {HTMLInputElement} input - The input element that was pasted into
    * @param {ClipboardEvent} event - The event that triggered this
