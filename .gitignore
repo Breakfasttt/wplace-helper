@@ -398,3 +398,7 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Calquyt build output (published by GitHub Pages, see .github/workflows/publish.yml)
+dist/*.user.js
+dist/*.user.css
