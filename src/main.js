@@ -322,8 +322,8 @@ const spyCodeInjection = () => {
 
 /** What code to execute instantly in the client (webpage) to find wplace's map, and highlight pixels on it.
  * This code will execute outside of TamperMonkey's sandbox.
- * The map (MapLibre) is not exposed by wplace: it is caught when MapLibre gives it to its handlers (`handler._map = map`),
- * through a setter on `Object.prototype` that is removed as soon as the map is found.
+ * The map (MapLibre) is not exposed by wplace: it is caught when MapLibre stores it on another object
+ * (`handler._map = map`, `event.target = map`), through setters on `Object.prototype` removed as soon as the map is found.
  * Calquyt then asks for a highlight with a `BM_HIGHLIGHT` event, whose detail is a JSON string
  * `{pixels: [x, y, x, y...] (global wplace pixels), rgb: [r, g, b], durationMs}`, and gets a `BM_HIGHLIGHT_STATUS` event back.
  * Only reads the map: no event is ever dispatched to wplace.
@@ -337,28 +337,41 @@ const mapCodeInjection = () => {
   let map = null;
 
   // ----- Map capture -----
-  const trapName = '_map';
-  const removeTrap = () => {
-    const descriptor = Object.getOwnPropertyDescriptor(Object.prototype, trapName);
-    if (descriptor?.set === trapSetter) {delete Object.prototype[trapName];}
+  // Two properties are watched:
+  // - `_map`: set on MapLibre's handlers while the map is built. Only works if this code runs before wplace's.
+  // - `target`: set on every event the map fires (`event.target = map`: render, move, mouse moves...).
+  //   Catches the map even when this code runs late, as Tampermonkey on Firefox may do.
+  const trapNames = ['_map', 'target'];
+  const trapSetters = new Map();
+  const removeTraps = () => {
+    for (const [trapName, setter] of trapSetters) {
+      if (Object.getOwnPropertyDescriptor(Object.prototype, trapName)?.set === setter) {delete Object.prototype[trapName];}
+    }
+    trapSetters.clear();
   };
-  function trapSetter(value) {
-    // Whatever was set stays a plain property of its object
-    Object.defineProperty(this, trapName, {value: value, writable: true, configurable: true, enumerable: true});
+  for (const trapName of trapNames) {
+    const setter = function(value) {
+      // Whatever was set stays a plain property of its object (a frozen object refuses it, as it would have anyway)
+      try {
+        Object.defineProperty(this, trapName, {value: value, writable: true, configurable: true, enumerable: true});
+      } catch (ignored) {}
+      try {
+        if (!map && value && (typeof value.project == 'function') && (typeof value.getZoom == 'function') && (typeof value.getCanvas == 'function')) {
+          map = value;
+          removeTraps();
+          console.debug(`${name}: map found (${trapName}).`);
+        }
+      } catch (ignored) {}
+    };
     try {
-      if (!map && value && (typeof value.project == 'function') && (typeof value.getZoom == 'function') && (typeof value.getCanvas == 'function')) {
-        map = value;
-        removeTrap();
-        console.debug(`${name}: map found.`);
-      }
-    } catch (ignored) {}
+      if (Object.getOwnPropertyDescriptor(Object.prototype, trapName)) {continue;} // Never replace someone else's property
+      Object.defineProperty(Object.prototype, trapName, {set: setter, configurable: true});
+      trapSetters.set(trapName, setter);
+    } catch (exception) {
+      console.warn(`${name}: could not watch for the map.`, exception);
+    }
   }
-  try {
-    Object.defineProperty(Object.prototype, trapName, {set: trapSetter, configurable: true});
-    setTimeout(removeTrap, 120000); // Never left in place for long, even if the map never shows
-  } catch (exception) {
-    console.warn(`${name}: could not watch for the map.`, exception);
-  }
+  setTimeout(removeTraps, 600000); // Never left in place for long, even if the map never shows
 
   // ----- Highlight -----
   let canvas = null;
