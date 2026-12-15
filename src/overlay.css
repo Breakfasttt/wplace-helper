@@ -958,15 +958,6 @@ input[type="file"] {
   gap: 6px;
 }
 
-/* ASCII Art */
-.bm-ascii {
-  white-space: pre;
-  letter-spacing: 0;
-  line-height: 1 !important;
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 1.1em;
-}
-
 /* WINDOWED MODE */
 
 /* Containers for "sections" of elements in windowed mode, except in the main window */
@@ -986,4 +977,20 @@ input[type="file"] {
   .bm-window *::after {
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Credits window: a short reading column */
+#bm-window-credits {
+  width: 360px;
+}
+
+.bm-credits h3 {
+  display: block;
+  margin-top: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bm-credits p {
+  margin-top: 6px;
 }

@@ -190,10 +190,6 @@
       "label": {
         "displayName": "Label",
         "purpose": "Boutons, champs, libellé de l'interrupteur."
-      },
-      "ascii-logo": {
-        "displayName": "Logo ASCII",
-        "purpose": "Exception unique : l'art ASCII du logo dans la fenêtre Crédits, en chasse fixe."
       }
     },
     "shadows": [
@@ -384,7 +380,7 @@
       "**Don't** mettre d'ombre à l'intérieur d'une fenêtre ; seule la fenêtre flotte.",
       "**Don't** mettre deux boutons jaunes côte à côte.",
       "**Don't** introduire une deuxième taille de texte : en dehors du compteur d'avancement, tout est à 13px.",
-      "**Don't** utiliser de police d'affichage ni de police à chasse fixe pour l'interface ; la chasse fixe n'existe que pour le logo ASCII des Crédits.",
+      "**Don't** utiliser de police d'affichage ni de police à chasse fixe pour l'interface.",
       "**Don't** réutiliser les rayons du pot (`pot-base`, `pot-lid`, `pot-paint`) pour un autre composant.",
       "**Don't** élargir la fenêtre principale au-delà de 340px : la grille des pots et la carte en dépendent."
     ]

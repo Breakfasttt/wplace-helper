@@ -44,11 +44,6 @@ typography:
     fontSize: "13px"
     fontWeight: 600
     lineHeight: 1.2
-  ascii-logo:
-    fontFamily: "ui-monospace, 'Cascadia Mono', Consolas, monospace"
-    fontSize: "1.1em"
-    lineHeight: 1
-    letterSpacing: "0"
 rounded:
   bar: "3px"
   control: "4px"
@@ -230,7 +225,7 @@ Une palette de kit : encre et carton pour la structure, un cobalt pour l'identit
 
 **Display Font:** pile système (`system-ui`, avec `-apple-system`, Segoe UI, Roboto, Helvetica Neue, Arial)
 **Body Font:** la même pile système
-**Label/Mono Font:** aucune police distincte pour l'interface ; les chiffres sont tabulaires (`font-variant-numeric: tabular-nums` sur toute la fenêtre). Une seule exception à chasse fixe : le logo en art ASCII de la fenêtre Crédits.
+**Label/Mono Font:** aucune police distincte pour l'interface ; les chiffres sont tabulaires (`font-variant-numeric: tabular-nums` sur toute la fenêtre).
 
 **Character:** Une seule famille, sobre et native, pour que la fenêtre ait l'air d'un outil du système et non d'une page web. Le caractère vient de la graisse (de 400 à 800), de la capitale espacée des titres et des chiffres tabulaires alignés, pas d'une police d'affichage.
 
@@ -240,7 +235,6 @@ Une palette de kit : encre et carton pour la structure, un cobalt pour l'identit
 - **Heading** (800, 13px, capitales, interlettrage 0.06em) : titres h2 et titres des sections repliables.
 - **Body** (400, 13px, interligne 1.4) : corps de texte par défaut des fenêtres, ligne d'état, ligne méta, notes, étiquettes des pots (numéro en 800). Le pourcentage d'avancement et celui du bandeau prennent 800 à cette taille ; le minuteur de charges, les libellés de champ et les h3 prennent 700.
 - **Label** (600, 13px, interligne 1.2) : boutons, champs, libellé de l'interrupteur ; la ligne d'état en erreur passe aussi en 600.
-- **Logo ASCII** (pile à chasse fixe `ui-monospace`, Cascadia Mono, Consolas ; 1.1em, interligne 1) : uniquement l'art ASCII du logo dans la fenêtre Crédits, où l'alignement des caractères fait le dessin.
 
 ### Named Rules
 **The Weight Not Size Rule.** Tout le texte est à 13px. Pour monter d'un cran dans la hiérarchie, on monte la graisse (400, 600, 700, 800) puis on passe en capitales espacées pour un titre ; on ne change pas la taille. Seul le compteur d'avancement, à 22px, sort de cette règle.
@@ -353,6 +347,6 @@ Un mot d'état, jamais une couleur seule : « bon » en cobalt, « à mettre à 
 - **Don't** mettre d'ombre à l'intérieur d'une fenêtre ; seule la fenêtre flotte.
 - **Don't** mettre deux boutons jaunes côte à côte.
 - **Don't** introduire une deuxième taille de texte : en dehors du compteur d'avancement, tout est à 13px.
-- **Don't** utiliser de police d'affichage ni de police à chasse fixe pour l'interface ; la chasse fixe n'existe que pour le logo ASCII des Crédits.
+- **Don't** utiliser de police d'affichage ni de police à chasse fixe pour l'interface.
 - **Don't** réutiliser les rayons du pot (`pot-base`, `pot-lid`, `pot-paint`) pour un autre composant.
 - **Don't** élargir la fenêtre principale au-delà de 340px : la grille des pots et la carte en dépendent.
