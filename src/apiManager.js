@@ -115,8 +115,11 @@ export default class ApiManager {
           
           this.coordsTilePixel = [...coordsTile, ...coordsPixel]; // Combines the two arrays such that [x, y, x, y]
 
-          // Unlocked calque: the clicked pixel becomes its top left corner
-          if (!this.templateManager?.calqueLocked && this.templateManager?.getActiveTemplate?.()) {
+          // Measure tool on: the clicked pixel is a corner of the measure, the calque stays where it is
+          if (overlay.isMeasuring?.()) {
+            overlay.addMeasureCorner(this.coordsTilePixel.map(Number));
+          } else if (!this.templateManager?.calqueLocked && this.templateManager?.getActiveTemplate?.()) {
+            // Unlocked calque: the clicked pixel becomes its top left corner
             overlay.placeCalqueAt?.(this.coordsTilePixel.map(Number));
           }
           

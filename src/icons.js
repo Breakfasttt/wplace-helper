@@ -29,6 +29,8 @@ export const icons = Object.freeze({
   lock: svg('<rect x="3.5" y="7" width="9" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>'),
   /** Calque unlocked: it can be moved */
   unlock: svg('<rect x="3.5" y="7" width="9" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/>'),
+  /** Measure a rectangle between two pixels */
+  ruler: svg('<rect x="1.5" y="5" width="13" height="6" rx="1"/><path d="M4.5 5v2.5M7 5v1.5M9.5 5v2.5M12 5v1.5"/>'),
   /** Nudge the calque by one pixel */
   arrowUp: svg('<path d="M8 13V3M4 7l4-4 4 4"/>'),
   arrowDown: svg('<path d="M8 3v10M4 9l4 4 4-4"/>'),

@@ -326,6 +326,7 @@ const spyCodeInjection = () => {
  * (`handler._map = map`, `event.target = map`), through setters on `Object.prototype` removed as soon as the map is found.
  * Calquyt then asks for a highlight with a `BM_HIGHLIGHT` event, whose detail is a JSON string
  * `{pixels: [x, y, x, y...] (global wplace pixels), rgb: [r, g, b], durationMs}`, and gets a `BM_HIGHLIGHT_STATUS` event back.
+ * The measure tool draws its rectangle the same way, with `BM_MEASURE` (see below).
  * Only reads the map: no event is ever dispatched to wplace.
  * @since 1.1.0
  */
@@ -378,11 +379,27 @@ const mapCodeInjection = () => {
   let canvas = null;
   let frameID = 0;
   let current = null; // {pixels: Int32Array, rgb, endsAt}
+  let measure = null; // {minX, minY, maxX, maxY, ax, ay, bx, by}: measured rectangle and its clicked corners, global pixels, corners included
 
   const stop = () => {
     cancelAnimationFrame(frameID);
+    frameID = 0;
     current = null;
+    if (measure) {frameID = requestAnimationFrame(draw); return;} // The measured rectangle stays
     if (canvas) {canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); canvas.hidden = true;}
+  };
+
+  /** Puts the canvas on the map and starts drawing, if not already */
+  const startDrawing = () => {
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'bm-highlight-canvas';
+      canvas.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;';
+    }
+    const container = map['getContainer']();
+    if (canvas.parentElement !== container) {container.appendChild(canvas);}
+    canvas.hidden = false;
+    if (!frameID) {frameID = requestAnimationFrame(draw);}
   };
 
   /** Global wplace pixel (its top-left corner) to a map coordinate */
@@ -392,8 +409,9 @@ const mapCodeInjection = () => {
   });
 
   const draw = (now) => {
-    if (!current || !map) {return;}
-    if (now >= current.endsAt) {stop(); return;}
+    frameID = 0;
+    if ((!current && !measure) || !map) {return;}
+    if (current && (now >= current.endsAt)) {stop(); return;}
 
     const container = map['getContainer']();
     const width = container.clientWidth;
@@ -418,6 +436,70 @@ const mapCodeInjection = () => {
     const ax = stepX['x'] - origin['x'], ay = stepX['y'] - origin['y']; // Screen move for one pixel right
     const bx = stepY['x'] - origin['x'], by = stepY['y'] - origin['y']; // Screen move for one pixel down
     const pixelSize = Math.hypot(ax, ay);
+    const toScreen = (x, y) => {
+      const dx = x - originX;
+      const dy = y - originY;
+      return [origin['x'] + dx * ax + dy * bx, origin['y'] + dx * ay + dy * by];
+    };
+
+    if (measure) {drawMeasure(context, toScreen, pixelSize);}
+    if (current) {drawHighlight(context, now, toScreen, pixelSize, width, height);}
+
+    frameID = requestAnimationFrame(draw);
+  };
+
+  /** Draws the measured rectangle: a light veil, a dashed black and white border, its size in a tag above it */
+  const drawMeasure = (context, toScreen, pixelSize) => {
+    const corners = [
+      toScreen(measure.minX, measure.minY),
+      toScreen(measure.maxX + 1, measure.minY),
+      toScreen(measure.maxX + 1, measure.maxY + 1),
+      toScreen(measure.minX, measure.maxY + 1)
+    ];
+    const outline = new Path2D();
+    outline.moveTo(...corners[0]);
+    for (const corner of corners.slice(1)) {outline.lineTo(...corner);}
+    outline.closePath();
+
+    context.fillStyle = 'rgba(37, 99, 235, 0.18)';
+    context.fill(outline);
+    context.setLineDash([]);
+    context.lineWidth = 4;
+    context.strokeStyle = '#16130f';
+    context.stroke(outline);
+    context.setLineDash([6, 6]);
+    context.lineWidth = 2;
+    context.strokeStyle = '#ffffff';
+    context.stroke(outline);
+    context.setLineDash([]);
+
+    // The two clicked corners, so they can be checked when zoomed in
+    if (pixelSize >= 4) {
+      context.lineWidth = 2;
+      context.strokeStyle = '#ffffff';
+      for (const [x, y] of [[measure.ax, measure.ay], [measure.bx, measure.by]]) {
+        if (!Number.isFinite(x)) {continue;}
+        const [screenX, screenY] = toScreen(x, y);
+        context.strokeRect(screenX, screenY, pixelSize, pixelSize);
+      }
+    }
+
+    const label = `${measure.maxX - measure.minX + 1} × ${measure.maxY - measure.minY + 1}`;
+    context.font = 'bold 13px sans-serif';
+    const textWidth = context.measureText(label).width;
+    const top = Math.min(...corners.map(corner => corner[1]));
+    const left = Math.min(...corners.map(corner => corner[0]));
+    const tagX = left;
+    const tagY = Math.max(top - 22, 2);
+    context.fillStyle = '#16130f';
+    context.fillRect(tagX, tagY, textWidth + 12, 20);
+    context.fillStyle = '#ffffff';
+    context.textBaseline = 'middle';
+    context.fillText(label, tagX + 6, tagY + 10);
+  };
+
+  /** Draws the blinking pixels of a color */
+  const drawHighlight = (context, now, toScreen, pixelSize, width, height) => {
 
     // Blinks twice a second: the pixel takes its color, framed in black and white a little wider than itself.
     // A pixel too small to see (zoomed out) still gets a 12 px frame
@@ -431,10 +513,7 @@ const mapCodeInjection = () => {
     const frame = new Path2D();
     const pixels = current.pixels;
     for (let index = 0; index < pixels.length; index += 2) {
-      const dx = pixels[index] - originX;
-      const dy = pixels[index + 1] - originY;
-      const screenX = origin['x'] + dx * ax + dy * bx;
-      const screenY = origin['y'] + dx * ay + dy * by;
+      const [screenX, screenY] = toScreen(pixels[index], pixels[index + 1]);
       if ((screenX < -margin) || (screenY < -margin) || (screenX > width + margin) || (screenY > height + margin)) {continue;}
       fill.rect(screenX, screenY, Math.max(pixelSize, 1), Math.max(pixelSize, 1));
       frame.rect(screenX - frameOffset, screenY - frameOffset, frameSize, frameSize);
@@ -449,8 +528,6 @@ const mapCodeInjection = () => {
     context.strokeStyle = '#ffffff';
     context.stroke(frame);
     context.globalAlpha = 1;
-
-    frameID = requestAnimationFrame(draw);
   };
 
   const sendStatus = (status) => document.dispatchEvent(new CustomEvent('BM_HIGHLIGHT_STATUS', {detail: JSON.stringify(status)}));
@@ -464,22 +541,39 @@ const mapCodeInjection = () => {
     stop();
     if (!request?.['pixels']?.length) {sendStatus({'ok': true}); return;}
 
-    if (!canvas) {
-      canvas = document.createElement('canvas');
-      canvas.id = 'bm-highlight-canvas';
-      canvas.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;';
-    }
-    const container = map['getContainer']();
-    if (canvas.parentElement !== container) {container.appendChild(canvas);}
-    canvas.hidden = false;
-
     current = {
       pixels: Int32Array.from(request['pixels']),
       rgb: request['rgb'] ?? [255, 43, 214],
       endsAt: performance.now() + (Number(request['durationMs']) || 3000)
     };
-    frameID = requestAnimationFrame(draw);
+    startDrawing();
     sendStatus({'ok': true});
+  });
+
+  // ----- Measure -----
+  // `BM_MEASURE` detail: `{corners: [x, y, x, y]}` (global wplace pixels, one or two corners), or `{corners: null}` to clear.
+  // Answers with `BM_MEASURE_STATUS`
+  document.addEventListener('BM_MEASURE', (event) => {
+    let request;
+    try {request = JSON.parse(event.detail);} catch (ignored) {return;}
+    const sendMeasureStatus = (status) => document.dispatchEvent(new CustomEvent('BM_MEASURE_STATUS', {detail: JSON.stringify(status)}));
+
+    const corners = (request?.['corners'] ?? []).map(Number);
+    if ((corners.length != 2) && (corners.length != 4)) {
+      measure = null;
+      if (!current) {stop();}
+      sendMeasureStatus({'ok': true});
+      return;
+    }
+    if (!map) {sendMeasureStatus({'ok': false, 'reason': 'no-map'}); return;}
+
+    const [ax, ay, bx = ax, by = ay] = corners;
+    measure = {
+      minX: Math.min(ax, bx), minY: Math.min(ay, by), maxX: Math.max(ax, bx), maxY: Math.max(ay, by),
+      ax: ax, ay: ay, bx: (corners.length == 4) ? bx : NaN, by: (corners.length == 4) ? by : NaN
+    };
+    startDrawing();
+    sendMeasureStatus({'ok': true});
   });
 };
 

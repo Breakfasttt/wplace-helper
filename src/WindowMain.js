@@ -233,6 +233,21 @@ export default class WindowMain extends Overlay {
         .buildElement()
       .buildElement()
 
+      // Measure: two clicked pixels give a rectangle, its size and its pixel count
+      .addDetails({'id': 'bm-measure', 'class': 'bm-section'})
+        .addSummary({'textContent': 'Mesure'}).buildElement()
+        .addDiv({'class': 'bm-measure-actions'})
+          .addButton({'id': 'bm-measure-toggle', 'class': 'bm-measure-toggle', 'aria-pressed': 'false', 'innerHTML': `${icons.ruler}<span>Mesurer</span>`, 'title': 'Clique deux pixels sur la carte pour mesurer le rectangle entre eux'}, (instance, button) => {
+            button.onclick = () => this.#setMeasuring(button.getAttribute('aria-pressed') != 'true');
+          }).buildElement()
+          .addButton({'id': 'bm-measure-clear', 'textContent': 'Effacer', 'disabled': true}, (instance, button) => {
+            button.onclick = () => this.#clearMeasure();
+          }).buildElement()
+        .buildElement()
+        .addP({'id': 'bm-measure-result', 'class': 'bm-measure-result', 'aria-live': 'polite'}).buildElement()
+        .addP({'id': 'bm-measure-corners', 'class': 'bm-measure-corners'}).buildElement()
+      .buildElement()
+
       // Rare actions
       .addDiv({'class': 'bm-kit-footer'})
         .addButton({'class': 'bm-button-primary', 'textContent': 'Templates', 'title': 'Gérer les templates enregistrés'}, (instance, button) => {
@@ -294,6 +309,95 @@ export default class WindowMain extends Overlay {
 
   /** Pending pivot move (nudges come in bursts) @type {number | undefined} */
   #moveTimeout;
+
+  /** Measure tool on: map clicks give its corners instead of moving the calque */
+  #measuring = false;
+
+  /** Measure corners, global wplace pixels: [] or [[x, y]] or [[x, y], [x, y]] */
+  #measureCorners = [];
+
+  /** @returns {boolean} Is the measure tool waiting for map clicks? Read by the API manager */
+  isMeasuring() {
+    return this.#measuring;
+  }
+
+  /** Turns the measure tool on or off. Off clears the rectangle.
+   * @param {boolean} measuring - On or off
+   */
+  #setMeasuring(measuring) {
+    this.#measuring = measuring;
+    const button = document.querySelector('#bm-measure-toggle');
+    button?.setAttribute('aria-pressed', String(measuring));
+    if (button) {button.querySelector('span').textContent = measuring ? 'Mesure en cours' : 'Mesurer';}
+    if (measuring) {
+      this.#measureCorners = [];
+      this.#renderMeasure();
+      this.handleDisplayStatus('Mesure : clique le premier coin sur la carte (hors mode peinture).');
+    } else {
+      this.#clearMeasure();
+    }
+  }
+
+  /** A map pixel was clicked while measuring. Called by the API manager.
+   * The first click is corner A, the second corner B; a third starts a new measure.
+   * @param {number[]} coords - [tile X, tile Y, pixel X, pixel Y]
+   */
+  addMeasureCorner(coords) {
+    const tileSize = 1000;
+    const corner = [(coords[0] * tileSize) + coords[2], (coords[1] * tileSize) + coords[3]];
+    this.#measureCorners = (this.#measureCorners.length == 1) ? [this.#measureCorners[0], corner] : [corner];
+    this.#renderMeasure();
+    this.#sendMeasure();
+    if (this.#measureCorners.length == 1) {this.handleDisplayStatus('Mesure : clique le coin opposé.');}
+  }
+
+  /** Forgets the corners and removes the rectangle from the map (the tool stays on if it was) */
+  #clearMeasure() {
+    this.#measureCorners = [];
+    this.#renderMeasure();
+    this.#sendMeasure();
+  }
+
+  /** Writes the measure in the window */
+  #renderMeasure() {
+    const result = document.querySelector('#bm-measure-result');
+    const cornersLine = document.querySelector('#bm-measure-corners');
+    const clearButton = document.querySelector('#bm-measure-clear');
+    if (clearButton) {clearButton.disabled = !this.#measureCorners.length;}
+    if (!result || !cornersLine) {return;}
+
+    const formatCorner = ([x, y]) => `${Math.floor(x / 1000)}, ${Math.floor(y / 1000)} · ${x % 1000}, ${y % 1000}`;
+    const corners = this.#measureCorners;
+
+    if (corners.length == 2) {
+      const [[ax, ay], [bx, by]] = corners;
+      const width = Math.abs(bx - ax) + 1;
+      const height = Math.abs(by - ay) + 1;
+      const count = width * height;
+      result.innerHTML = `<b>${localizeNumber(width)} × ${localizeNumber(height)}</b> · ${localizeNumber(count)} pixel${count == 1 ? '' : 's'}`;
+      cornersLine.textContent = `A ${formatCorner(corners[0])}  →  B ${formatCorner(corners[1])}`;
+    } else if (corners.length == 1) {
+      result.textContent = 'Clique le coin opposé…';
+      cornersLine.textContent = `A ${formatCorner(corners[0])}`;
+    } else {
+      result.textContent = this.#measuring ? 'Clique le premier coin sur la carte…' : '';
+      cornersLine.textContent = '';
+    }
+  }
+
+  /** Draws (or removes) the measured rectangle on the map */
+  #sendMeasure() {
+    const onStatus = (event) => {
+      clearTimeout(noAnswer);
+      document.removeEventListener('BM_MEASURE_STATUS', onStatus);
+      let status = null;
+      try {status = JSON.parse(event.detail);} catch (ignored) {}
+      if (!status?.['ok']) {this.handleDisplayError('carte wplace introuvable, le rectangle ne peut pas être tracé. La mesure reste juste.');}
+    };
+    const noAnswer = setTimeout(() => document.removeEventListener('BM_MEASURE_STATUS', onStatus), 1000);
+    document.addEventListener('BM_MEASURE_STATUS', onStatus);
+    document.dispatchEvent(new CustomEvent('BM_MEASURE', {detail: JSON.stringify({'corners': this.#measureCorners.length ? this.#measureCorners.flat() : null})}));
+  }
 
   /** Hides or shows a color on the calque (it changes when wplace reloads the tiles).
    * @param {number} colorID - Palette color ID

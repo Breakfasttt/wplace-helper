@@ -898,6 +898,53 @@ input[type="file"] {
   color: var(--bm-muted);
 }
 
+/* ----- Measure ----- */
+
+.bm-measure-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bm-window button.bm-measure-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.bm-measure-toggle svg {
+  flex: none;
+}
+
+/* On: map clicks give the corners, the button says so in cobalt */
+.bm-window button.bm-measure-toggle[aria-pressed="true"] {
+  background-color: var(--bm-cobalt);
+  color: #ffffff;
+}
+
+.bm-measure-result {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bm-measure-result:empty,
+.bm-measure-corners:empty {
+  display: none;
+}
+
+.bm-measure-result b {
+  font-size: 16px;
+}
+
+.bm-measure-corners {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--bm-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Account line */
 .bm-account {
   display: flex;
